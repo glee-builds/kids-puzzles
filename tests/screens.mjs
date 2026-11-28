@@ -217,6 +217,19 @@ const PLAYS = {
         await put(0, order.find((j) => !game.fits(puzzle.pieces[0], puzzle.pieces[j]))); // a wrong place first
     if (G.querySelector(".tp-place-done")) throw new Error("a piece in the wrong place should stay in the tray");
     for (const i of order) await put(i, i);`,
+  'guess-try-tell': `
+        // Round 1: a tell that is wrong first (it only says "Look again"), then a wrong reason (crossed out), then the rest.
+    const first = rounds[0];
+    await tap('.gtt-guess .gtt-choice', 0);
+    await tryIt();
+    const seen = first.kind === 'one' ? ['yes', 'no'].indexOf(game.outcomeOf(first)) : first.pick;
+    await tap('.gtt-tell .gtt-choice', 1 - seen);
+    if (!G.querySelector('.gtt-tell')) throw new Error('a wrong "what happened" should stay on that step');
+    await tap('.gtt-tell .gtt-choice', seen);
+    await tap('.gtt-why .gtt-choice', first.reasons.findIndex((r) => r.id !== first.answer));
+    if (!G.querySelector('.gtt-crossed')) throw new Error('a wrong reason was not crossed out');
+    await tap('.gtt-why .gtt-choice', why(first)); await next();
+    for (const round of rounds.slice(1)) await playRound(round);`,
   'word-kinds': `
         await pick(game.KINDS.find((kind) => kind !== rounds[0].tags[rounds[0].target])); // one wrong answer first
     for (const round of rounds) await playRound(round);`,
@@ -374,7 +387,7 @@ const POKES = {
 
 // The puzzles that have levels. Each is also opened at its top level.
 // (A saved level above a puzzle's top is treated as its top.)
-const TOP_LEVELS = ['lily-pad-paths', 'word-kinds', 'word-builder', 'shop-change', 'number-detective', 'share-it-out', 'place-value', 'pattern-train', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'clock-time', 'coin-count', 'letter-scramble', 'word-search', 'spell-it', 'end-marks', 'number-pyramid', 'magic-square', 'fact-families', 'bug-groups', 'garden-rows'];
+const TOP_LEVELS = ['guess-try-tell', 'lily-pad-paths', 'word-kinds', 'word-builder', 'shop-change', 'number-detective', 'share-it-out', 'place-value', 'pattern-train', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'clock-time', 'coin-count', 'letter-scramble', 'word-search', 'spell-it', 'end-marks', 'number-pyramid', 'magic-square', 'fact-families', 'bug-groups', 'garden-rows'];
 
 // Half-done puzzles: `play` plays part of a puzzle; then the page is
 // loaded again and `check` must be true: the puzzle picked up where it
