@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { seedFor } from '../src/seed.js';
 import { everyDay, loadData, assertValid } from './helpers.js';
-import { generate, verify, start, check, hint, explain, isRight, outcomeOf, subjectOf, TESTS } from '../src/games/guess-try-tell.js';
+import { generate, verify, start, check, hint, explain, reflect, isRight, outcomeOf, subjectOf, testFor, TESTS, GUESS_PRAISE } from '../src/games/guess-try-tell.js';
 
 const data = loadData('experiments.json');
 const seedForDay = (key) => seedFor(key, 'guess-try-tell');
@@ -18,8 +18,17 @@ test('every reason has words; floating and magnet reasons say what they predict'
   for (const test of TESTS) {
     for (const [id, reason] of Object.entries(data.reasons[test])) {
       assert.match(reason.text, /^[A-Z].*\.$/, `${test} ${id}`);
+      assert.ok(reason.mark, `${test} ${id}: every reason needs a picture`);
       if (test !== 'balance') assert.ok(['yes', 'no'].includes(reason.predicts), `${test} ${id}`);
     }
+  }
+});
+
+test('every test has one idea for the day: a short title and two sentences that teach it', () => {
+  for (const test of TESTS) {
+    const { title, teach } = data.concepts[test];
+    assert.ok(title.split(' ').length <= 5, title);
+    assert.equal(teach.split(/[.!?](\s|$)/).filter((part) => part.trim()).length, 2, teach);
   }
 });
 
@@ -83,12 +92,24 @@ test('every day for two years, at every level, makes 3 valid rounds with a surpr
   }
 });
 
+test('each day is about one test, all 3 rounds; the tests take turns', () => {
+  everyDay((key, day) => {
+    for (const level of [1, 2, 3]) {
+      const puzzle = generate(seedForDay(key), data, day, level);
+      assert.equal(puzzle.test, testFor(day));
+      assert.deepEqual(puzzle.concept, data.concepts[puzzle.test]);
+      assert.ok(puzzle.rounds.every((round) => round.test === puzzle.test));
+    }
+  }, 60);
+  assert.deepEqual([0, 1, 2, 3].map(testFor), ['float', 'magnet', 'balance', 'float']);
+});
+
 test('level 1 asks about one thing at a time; level 2 about two; level 3 ends with a fair test', () => {
   everyDay((key, day) => {
-    const kinds = (level) => generate(seedForDay(key), data, day, level).rounds.map((round) => round.kind);
-    assert.deepEqual([...kinds(1)].sort(), ['one', 'one', 'pair']);
-    assert.deepEqual(kinds(2), ['pair', 'pair', 'pair']);
-    assert.deepEqual(kinds(3), ['pair', 'pair', 'fair']);
+    const kinds = (level) => generate(seedForDay(key), data, day, level).rounds.map((round) => round.kind).join();
+    assert.equal(kinds(1), testFor(day) === 'balance' ? 'pair,pair,pair' : 'one,one,one');
+    assert.equal(kinds(2), 'pair,pair,pair');
+    assert.equal(kinds(3), 'pair,pair,fair');
   }, 60);
 });
 
@@ -153,7 +174,21 @@ test('hints and explanations say what happened', () => {
   const fair = sample(3).rounds[2];
   assert.match(hint(fair, fair.options.findIndex((o) => o.type === 'same')), /Nothing changed/);
   assert.match(hint(fair, fair.options.findIndex((o) => o.type === 'two')), /changes just one thing/);
-  assert.match(explain(fair), /size didn't matter/);
+  assert.match(explain(fair), /size didn't matter|more of the same stuff/);
+});
+
+test('the explanation picked before trying is never wrong: it is praised, or kindly shown up by the test', () => {
+  const round = sample(1).rounds[0];
+  const right = outcomeOf(round);
+  const wrongGuess = right === 'yes' ? 'no' : 'yes';
+  assert.match(reflect(round, right, round.answer), /real science/);
+  assert.match(reflect(round, wrongGuess, round.answer), /good one/, 'the right reason with the wrong guess');
+  const other = round.reasons.find((r) => r.id !== round.answer);
+  assert.equal(reflect(round, right, other.id), `You thought, "${other.text}" The test showed something new. That's how scientists learn!`);
+  assert.equal(reflect(round, right, null), '');
+  const pair = sample(2).rounds[0];
+  assert.doesNotMatch(reflect(pair, 1 - pair.pick, pair.answer), /real science/, 'a pair: the reason was for the other thing');
+  assert.equal(new Set(GUESS_PRAISE).size, 3, 'a different word of praise for each round');
 });
 
 // --- verify ---
@@ -166,7 +201,8 @@ test('verify turns away bad puzzles', () => {
   assert.equal(verify(change(1, { answer: 'nope' })).ok, false, 'the answer is not a choice');
   assert.equal(verify(change(1, { reasons: good.rounds[1].reasons.slice(1) })).ok, false, 'only 2 reasons');
   assert.equal(verify(change(1, { pick: 1 - good.rounds[1].pick })).ok, false, 'the wrong thing is picked');
-  assert.equal(verify(change(1, { test: good.rounds[2].test })).ok, false, 'a test twice');
+  assert.equal(verify(change(1, { test: good.test === 'float' ? 'magnet' : 'float' })).ok, false, 'a round about another test');
+  assert.equal(verify(change(2, { things: good.rounds[0].things })).ok, false, 'a thing used twice');
   const plain = { ...good.rounds[0], things: good.rounds[0].things.map((thing) => ({ ...thing, surprise: false })) };
   assert.equal(verify({ ...good, rounds: [plain, ...good.rounds.slice(1)] }).ok, false, 'no surprise first');
   const top = sample(3);

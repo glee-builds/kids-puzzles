@@ -25,11 +25,14 @@ export default {
     const { rounds } = game.generate(seed.seedFor(today, 'guess-try-tell'), data, dayNumber, 1);
     const tap = async (selector, k) => { G.querySelectorAll(selector)[k].click(); await wait(); };
     // Press "Try it!" and wait until the experiment is over (the next step or the end of the round shows).
-    const tryIt = async () => { G.querySelector('.gtt-go').click(); for (let i = 0; i < 40 && !G.querySelector('.gtt-tell') && !message().startsWith('✓ Both') && !message().startsWith('✓ Neither'); i++) await wait(100); };
+    const tryIt = async () => { G.querySelector('.gtt-go').click(); for (let i = 0; i < 40 && !G.querySelector('.gtt-tell') && !G.querySelector('.gtt-learn'); i++) await wait(100); };
     const why = (round) => round.reasons.findIndex((r) => r.id === round.answer);
-    // playRound(round) guesses, tries it, tells what happened, picks why, and presses Next.
+    // playRound(round) guesses, explains, tries it, tells what happened, picks why, and presses Next.
+    // A fair test (level 3) picks the fair pair and tries it.
     const playRound = async (round) => {
+      if (round.kind === 'fair') { await tap('.gtt-option', round.answer); await tryIt(); await next(); return; }
       await tap('.gtt-guess .gtt-choice', 0);
+      await tap('.gtt-explain .gtt-choice', 0);
       await tryIt();
       await tap('.gtt-tell .gtt-choice', round.kind === 'one' ? ['yes', 'no'].indexOf(game.outcomeOf(round)) : round.pick);
       await tap('.gtt-why .gtt-choice', why(round));

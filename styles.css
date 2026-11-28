@@ -5706,12 +5706,39 @@ button.gr-row {
 }
 
 .gtt-why .gtt-choice,
+.gtt-explain .gtt-choice,
 .gtt-fair .gtt-choice {
   flex-basis: 100%;
   min-height: 52px;
 }
 
 .gtt-mark { font-size: 1.6rem; }
+
+/* Reasons: the picture on the left, the words after it. */
+.gtt-why .gtt-choice,
+.gtt-explain .gtt-choice { justify-content: flex-start; text-align: left; }
+
+/* The day's idea, above the round dots. */
+.gtt-idea {
+  margin: 0 0 2px;
+  text-align: center;
+  color: var(--fun-ink);
+  font-weight: 800;
+}
+
+/* After a round: the day's idea taught in two sentences, and a word about
+   the player's own explanation. A bulb mark, not only a color. */
+.gtt-learn {
+  width: 100%;
+  padding: 8px 12px;
+  border: 2px solid var(--pad);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.gtt-learn p { margin: 0; line-height: 1.35; }
+.gtt-learn-text::before { content: "💡 "; }
+.gtt-learn-you { margin-top: 6px !important; color: var(--muted); font-weight: 700; }
 
 /* A wrong reason: crossed out, with an X (not only a color). */
 .gtt-crossed {
