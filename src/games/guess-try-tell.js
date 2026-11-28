@@ -1,17 +1,22 @@
 // guess-try-tell.js: science experiments that run on the screen.
 //
-// Each round has four steps:
-//   1. Guess: will it sink or float? Will the magnet pick it up? Which side
-//      of the balance will go down? A guess is never right or wrong.
-//   2. Try: press "Try it!" and watch the experiment.
-//   3. Tell: tap what happened. (A wrong tap just says "Look again.")
-//   4. Why: pick the reason from 3. This is the only step that counts as a
-//      miss, and a wrong reason is crossed out with a hint.
-// The experiments, their objects, and their reasons are in
-// data/experiments.json. A day has 3 rounds, one for each test:
-//   level 1: one object to float, one for the magnet, and the balance
+// Each day is about one idea (one test: floating, magnets, or the balance),
+// shown at the top: "Today's idea: Heavy for its size". The tests take turns
+// from day to day. Each of the day's 3 rounds has these steps:
+//   1. Guess: will it sink or float? Which one will the magnet pick up?
+//      A guess is never right or wrong, and it gets a word of praise.
+//   2. Explain: "Why do you think so?" Pick a reason (a picture and words).
+//      This is never right or wrong either.
+//   3. Try: press "Try it!" and watch the experiment.
+//   4. Tell: tap what happened. (A wrong tap just says "Look again.")
+//   5. Why: pick the reason from the same 3. This is the only step that
+//      counts as a miss, and a wrong reason is crossed out with a hint.
+//   6. Learn: the day's idea in two sentences, and a word about how the
+//      player's own explanation held up.
+// The objects, reasons, and ideas are in data/experiments.json.
+//   level 1: one object at a time (the balance always has two)
 //   level 2: two objects at a time ("Which one will sink?")
-//   level 3: the balance, two objects, and a fair test: pick the two things
+//   level 3: two rounds of two objects, then a fair test: pick the two things
 //            to try so that only the size changes
 // The first round of every day has a surprise (a big watermelon floats, a
 // shiny bell doesn't stick), so the game never teaches "heavy things sink".
@@ -22,6 +27,7 @@ import { make, button, wiggle, roundFrame, markRight } from '../ui.js';
 
 export const TESTS = ['float', 'magnet', 'balance'];
 export const LEVELS = 3;
+export const ROUNDS = 3;
 export const RUN_MS = 1500; // how long an experiment runs on the screen
 
 // The words for each test. "yes" is floats, sticks, or goes down.
@@ -50,8 +56,18 @@ const WORDS = {
     pairAsk: 'Which side will go down?',
     pairTell: 'Which side went down?',
     why: (name) => `Why did the ${name}'s side go down?`,
+    fairAsk: 'Is a bigger one of the same thing heavier? Pick the fair test.',
   },
 };
+
+// Praise for a guess, one for each round, so it doesn't repeat in a day.
+export const GUESS_PRAISE = [
+  'Great guess! Scientists always guess first.',
+  'A guess is how every experiment starts.',
+  'Good thinking! A guess gives you something to test.',
+];
+// After the explanation: the thinking is what counts.
+export const EXPLAIN_PRAISE = 'You used what you know. Now test it!';
 
 // Hints for a wrong balance reason (floating and magnets build theirs).
 const BALANCE_HINTS = {
@@ -60,93 +76,107 @@ const BALANCE_HINTS = {
   air: 'Look again: the one that went down is not full of air.',
 };
 
-const { round: roundOf } = Math;
 const lower = (text) => text[0].toLowerCase() + text.slice(1);
 const unlike = (result) => (result === 'yes' ? 'no' : 'yes');
-const deal = (list, dayNumber, name) => dealForDay(list, 1, dayNumber, `guess-try-tell-${name}`)[0];
+/** `count` things from a list for this day, none repeating until the list is used up. */
+const deal = (list, count, dayNumber, name) => dealForDay(list, count, dayNumber, `guess-try-tell-${name}`);
 
-/** The 3 reasons to pick from, in a shuffled order: { id, text }. */
+/** The 3 reasons to pick from, in a shuffled order: { id, mark, text }. */
 function reasonsFor(data, test, thing, random) {
-  return random.shuffle([thing.why, ...thing.wrong]).map((id) => ({ id, text: data.reasons[test][id].text }));
+  return random.shuffle([thing.why, ...thing.wrong]).map((id) => ({ id, mark: data.reasons[test][id].mark, text: data.reasons[test][id].text }));
 }
 
-/** One object for a test: a surprise one if asked, with this result if given. */
-function thingFor(data, test, dayNumber, { surprise = false, result } = {}) {
-  let list = data[test].filter((thing) => !result || thing.result === result);
-  if (surprise) list = list.filter((thing) => thing.surprise);
-  return deal(list, dayNumber, `${test}-${result || 'any'}${surprise ? '-surprise' : ''}`);
+/** The balance's pairs as things: the heavy one says "yes" (it goes down). */
+function balanceThings(pair) {
+  const heavy = { ...pair.heavy, result: 'yes', why: pair.why, wrong: pair.wrong, surprise: Boolean(pair.surprise) };
+  return { heavy, light: { ...pair.light, result: 'no' } };
 }
 
 /** A round with one object: "Will the apple sink or float?" */
-function oneRound(data, test, dayNumber, surprise, random) {
-  const thing = thingFor(data, test, dayNumber, { surprise });
+function oneRound(data, test, thing, random) {
   return { kind: 'one', test, things: [thing], answer: thing.why, reasons: reasonsFor(data, test, thing, random) };
 }
 
-/** A round with two objects that do different things: "Which one will sink?" */
-function pairRound(data, test, dayNumber, surprise, random) {
+/** A round with two things that do different things: "Which one will sink?" */
+function pairRound(data, test, yes, no, random) {
+  let things;
   if (test === 'balance') {
-    const pair = surprise ? deal(data.balance.filter((p) => p.surprise), dayNumber, 'balance-surprise') : deal(data.balance, dayNumber, 'balance');
     // The heavy thing goes on the right when "the left side goes down" is a choice.
-    const heavyRight = pair.wrong.includes('left') || random.next() < 0.5;
-    const heavy = { ...pair.heavy, result: 'yes', why: pair.why, wrong: pair.wrong, surprise: Boolean(pair.surprise) };
-    const light = { ...pair.light, result: 'no' };
-    const things = heavyRight ? [light, heavy] : [heavy, light];
-    return { kind: 'pair', test, things, pick: things.indexOf(heavy), answer: pair.why, reasons: reasonsFor(data, test, heavy, random) };
+    const heavyRight = yes.wrong.includes('left') || random.next() < 0.5;
+    things = heavyRight ? [no, yes] : [yes, no];
+  } else {
+    things = random.shuffle([yes, no]);
   }
-  const want = WORDS[test].pairWant;
-  const surpriseSide = surprise ? random.pick(['yes', 'no']) : null;
-  const yes = thingFor(data, test, dayNumber, { result: 'yes', surprise: surpriseSide === 'yes' });
-  const no = thingFor(data, test, dayNumber, { result: 'no', surprise: surpriseSide === 'no' });
-  const things = random.shuffle([yes, no]);
-  const target = want === 'yes' ? yes : no;
+  const target = test === 'balance' || WORDS[test].pairWant === 'yes' ? yes : no;
   return { kind: 'pair', test, things, pick: things.indexOf(target), answer: target.why, reasons: reasonsFor(data, test, target, random) };
 }
 
 /**
  * A fair test: three pairs of things to try. Only one changes just the size:
  * the same thing, small and big. The others change two things at once, or
- * nothing at all.
+ * nothing at all. On the balance, the big one goes down.
  */
-function fairRound(data, test, dayNumber, random) {
-  const thing = deal(data[test], dayNumber, `${test}-fair`);
-  const others = data[test].filter((other) => other.name !== thing.name);
-  const other = deal(others, dayNumber, `${test}-fair-other`);
+function fairRound(test, thing, other, random) {
+  const sized = (what, size) => ({ thing: test === 'balance' ? { ...what, result: size === 'big' ? 'yes' : 'no' } : what, size });
   const options = random.shuffle([
-    { type: 'fair', pair: [{ thing, size: 'small' }, { thing, size: 'big' }] },
-    { type: 'two', pair: [{ thing, size: 'small' }, { thing: other, size: 'big' }] },
-    { type: 'same', pair: [{ thing, size: 'big' }, { thing, size: 'big' }] },
+    { type: 'fair', pair: [sized(thing, 'small'), sized(thing, 'big')] },
+    { type: 'two', pair: [sized(thing, 'small'), sized(other, 'big')] },
+    { type: 'same', pair: [sized(thing, 'big'), sized(thing, 'big')] },
   ]);
   return { kind: 'fair', test, things: [thing], options, answer: options.findIndex((option) => option.type === 'fair') };
 }
 
+/** Today's test: the three take turns, one a day. */
+export const testFor = (dayNumber) => TESTS[((dayNumber % TESTS.length) + TESTS.length) % TESTS.length];
+
 /** Make today's 3 rounds from the experiments data, a day number, and the level (1 to 3). */
 export function generate(seed, data, dayNumber, level = 1) {
   const random = createRandom(seed);
-  level = Math.min(Math.max(roundOf(level) || 1, 1), LEVELS);
-  const order = random.shuffle(TESTS);
-  let rounds;
-  if (level === 3) {
-    // The balance and one other test as pairs, then a fair test of the third.
-    const fairTest = random.pick(['float', 'magnet']);
-    const pairs = random.shuffle(['balance', fairTest === 'float' ? 'magnet' : 'float']);
-    rounds = [
-      ...pairs.map((test, i) => pairRound(data, test, dayNumber, i === 0, random)),
-      fairRound(data, fairTest, dayNumber, random),
-    ];
+  level = Math.min(Math.max(Math.round(level) || 1, 1), LEVELS);
+  const test = testFor(dayNumber);
+  const pairs = level === 1 ? (test === 'balance' ? 3 : 0) : level === 2 ? 3 : 2;
+  const rounds = [];
+
+  if (test === 'balance') {
+    // Round 1 is a surprise pair; the others are plain pairs.
+    const surprise = deal(data.balance.filter((pair) => pair.surprise), 1, dayNumber, 'balance-surprise');
+    const plain = deal(data.balance.filter((pair) => !pair.surprise), 2, dayNumber, 'balance');
+    const chosen = [...surprise, ...plain].slice(0, pairs).map(balanceThings);
+    for (const { heavy, light } of chosen) rounds.push(pairRound(data, test, heavy, light, random));
+  } else if (pairs === 0) {
+    const surprise = deal(data[test].filter((thing) => thing.surprise), 1, dayNumber, `${test}-surprise`);
+    const plain = deal(data[test].filter((thing) => !thing.surprise), 2, dayNumber, `${test}-one`);
+    for (const thing of [...surprise, ...plain]) rounds.push(oneRound(data, test, thing, random));
   } else {
-    rounds = order.map((test, i) => (level === 1 && test !== 'balance'
-      ? oneRound(data, test, dayNumber, i === 0, random)
-      : pairRound(data, test, dayNumber, i === 0, random)));
+    // Round 1 has a surprise on one side; then plain things.
+    const side = random.pick(['yes', 'no']);
+    const sideOf = (result) => {
+      const list = data[test].filter((thing) => thing.result === result);
+      const [first] = deal(list.filter((thing) => Boolean(thing.surprise) === (result === side)), 1, dayNumber, `${test}-${result}-first`);
+      const rest = deal(list.filter((thing) => !thing.surprise && thing.name !== first.name), pairs - 1, dayNumber, `${test}-${result}`);
+      return [first, ...rest];
+    };
+    const yeses = sideOf('yes');
+    const nos = sideOf('no');
+    for (let i = 0; i < pairs; i++) rounds.push(pairRound(data, test, yeses[i], nos[i], random));
   }
-  return { level, rounds };
+
+  if (level === 3) {
+    // The fair test uses something not used in the pairs above.
+    const used = new Set(rounds.flatMap((round) => round.things.map((thing) => thing.name)));
+    const pool = test === 'balance'
+      ? data.balance.map((pair) => pair.heavy).filter((thing) => !used.has(thing.name))
+      : data[test].filter((thing) => !used.has(thing.name));
+    const [thing, other] = deal(pool, 2, dayNumber, `${test}-fair`);
+    rounds.push(fairRound(test, thing, other, random));
+  }
+  return { level, test, concept: data.concepts[test], rounds };
 }
 
 /** What happens in a round: 'yes' or 'no' for one object, or which of a pair does the asked thing. */
 export function outcomeOf(round) {
-  if (round.kind === 'one') return round.things[0].result;
   if (round.kind === 'pair') return round.pick;
-  return round.things[0].result; // a fair test: small and big do the same
+  return round.things[0].result;
 }
 
 /** Whether `answer` is right: a reason id, or for a fair test, which option. */
@@ -186,6 +216,7 @@ export function hint(round, answer) {
 /** What the screen says after the right reason. */
 export function explain(round) {
   if (round.kind === 'fair') {
+    if (round.test === 'balance') return '✓ The big one went down. Only the size changed, so it was a fair test: more of the same stuff is heavier.';
     const { result } = round.things[0];
     const both = round.test === 'float' ? (result === 'yes' ? 'Both floated' : 'Both sank') : (result === 'yes' ? 'Both stuck' : 'Neither one stuck');
     return `✓ ${both}. Only the size changed, so it was a fair test, and size didn't matter.`;
@@ -196,19 +227,34 @@ export function explain(round) {
   return `✓ Yes! The ${thing.name} ${WORDS[round.test][thing.result].verb} because ${reason}.`;
 }
 
+/**
+ * How the player's own guess and explanation (picked before trying) held up.
+ * Never a scolding: a wrong idea is how a scientist learns.
+ */
+export function reflect(round, guess, explained) {
+  if (!explained || round.kind === 'fair') return '';
+  const guessedRight = guess === outcomeOf(round);
+  if (guessedRight && explained === round.answer) return 'You explained it before you tried it. That is real science!';
+  if (explained === round.answer) return 'Your reason was a good one, and now you know which thing it fits. Keep testing!';
+  const text = round.reasons.find((r) => r.id === explained)?.text;
+  return `You thought, "${text}" The test showed something new. That's how scientists learn!`;
+}
+
 /** Confirm a puzzle is valid. Returns { ok, problems }. */
 export function verify(puzzle) {
   const problems = [];
-  const { rounds, level = 1 } = puzzle;
-  if (!Array.isArray(rounds) || rounds.length !== 3) return { ok: false, problems: ['needs 3 rounds'] };
-  const kinds = rounds.map((round) => round.kind);
-  const want = { 1: ['one', 'one', 'pair'], 2: ['pair', 'pair', 'pair'], 3: ['pair', 'pair', 'fair'] }[level];
-  if (!want || [...kinds].sort().join() !== [...want].sort().join()) problems.push(`level ${level} has the wrong kinds of round`);
-  if (new Set(rounds.map((round) => round.test)).size !== 3) problems.push('every test should come once');
+  const { rounds, level = 1, test } = puzzle;
+  if (!Array.isArray(rounds) || rounds.length !== ROUNDS) return { ok: false, problems: [`needs ${ROUNDS} rounds`] };
+  if (!TESTS.includes(test)) problems.push('no such test');
+  if (rounds.some((round) => round.test !== test)) problems.push('every round should be about the day\'s test');
+  const kinds = rounds.map((round) => round.kind).join();
+  const want = { 1: test === 'balance' ? 'pair,pair,pair' : 'one,one,one', 2: 'pair,pair,pair', 3: 'pair,pair,fair' }[level];
+  if (kinds !== want) problems.push(`level ${level} should have ${want} rounds`);
   if (!rounds[0].things.some((thing) => thing.surprise)) problems.push('the first round needs a surprise');
+  const names = rounds.flatMap((round) => round.things.map((thing) => thing.name));
+  if (new Set(names).size !== names.length) problems.push('a thing is used twice');
   rounds.forEach((round, i) => {
     const at = `round ${i + 1}`;
-    if (!TESTS.includes(round.test)) problems.push(`${at}: no such test`);
     if (round.kind === 'fair') {
       const fair = round.options.filter((option) => option.type === 'fair');
       if (round.options.length !== 3 || fair.length !== 1) problems.push(`${at}: needs one fair test out of 3`);
@@ -218,6 +264,7 @@ export function verify(puzzle) {
     }
     const ids = round.reasons.map((r) => r.id);
     if (ids.length !== 3 || new Set(ids).size !== 3 || !ids.includes(round.answer)) problems.push(`${at}: needs 3 different reasons with the answer`);
+    if (round.reasons.some((r) => !r.mark)) problems.push(`${at}: every reason needs a picture`);
     if (round.kind === 'pair') {
       if (round.things.length !== 2 || round.things[0].result === round.things[1].result) problems.push(`${at}: the two things must do different things`);
       const asked = round.test === 'balance' ? 'yes' : WORDS[round.test].pairWant;
@@ -243,8 +290,7 @@ function drawSim(round, things, sizes = []) {
     return node;
   };
   if (round.test === 'balance') {
-    const heavyRight = things[1].result === 'yes';
-    sim.dataset.down = heavyRight ? 'right' : 'left';
+    sim.dataset.down = things[1].result === 'yes' ? 'right' : 'left';
     const beam = sim.appendChild(make('div', 'gtt-beam'));
     things.forEach((thing, i) => {
       const pan = beam.appendChild(make('div', `gtt-pan gtt-pan-${i ? 'right' : 'left'}`));
@@ -265,7 +311,7 @@ function drawSim(round, things, sizes = []) {
 /**
  * Draw the game inside `container`. Calls onDone({ status, misses, helped })
  * once when finished: misses is how many wrong reasons (or unfair tests)
- * were picked. A guess is never a miss.
+ * were picked. A guess or an explanation is never a miss.
  */
 export function render(container, puzzle, onDone, session = {}) {
   let state = start(puzzle);
@@ -277,6 +323,8 @@ export function render(container, puzzle, onDone, session = {}) {
   }
   container.replaceChildren();
   container.classList.add('gtt');
+  const concept = puzzle.concept;
+  if (concept) container.append(make('p', 'gtt-idea', `💡 Today's idea: ${concept.title}`));
 
   const frame = roundFrame(container, {
     count: puzzle.rounds.length,
@@ -285,7 +333,14 @@ export function render(container, puzzle, onDone, session = {}) {
   });
   const { question, stage, message } = frame;
 
-  const finishRound = (text) => {
+  /** The end of a round: the message, then the day's idea as a card in `step`. */
+  const finishRound = (text, step, extra = '') => {
+    if (step && concept) {
+      const card = make('div', 'gtt-learn');
+      card.append(make('p', 'gtt-learn-text', concept.teach));
+      if (extra) card.append(make('p', 'gtt-learn-you', extra));
+      step.replaceChildren(card);
+    }
     session.save?.({ round: state.round, misses });
     frame.finish(text, state.round, () => onDone({ status: state.status, misses, helped: 0 }));
   };
@@ -308,7 +363,7 @@ export function render(container, puzzle, onDone, session = {}) {
     return row;
   }
 
-  // The steps of a "one" or "pair" round: guess, try, tell, why.
+  // The steps of a "one" or "pair" round: guess, explain, try, tell, why, learn.
   function drawRound(round, i) {
     const words = WORDS[round.test];
     const sim = drawSim(round, round.things);
@@ -316,27 +371,39 @@ export function render(container, puzzle, onDone, session = {}) {
     stage.append(sim, step);
     const outcome = outcomeOf(round);
     const thingChoices = round.things.map((thing, k) => ({ mark: thing.emoji, text: thing.name, value: k }));
-    const resultChoices = round.kind === 'one' ? ['yes', 'no'].map((result) => ({ mark: words[result].mark, text: words[result].guess, value: result })) : [];
+    const reasonChoices = round.reasons.map((r) => ({ mark: r.mark, text: r.text, value: r.id }));
+    const resultChoices = round.kind === 'one'
+      ? ['yes', 'no'].map((result) => ({ mark: words[result].mark, text: words[result].guess, value: result }))
+      : [];
 
     // 1. Guess.
     question.textContent = round.kind === 'one' ? words.ask(round.things[0].name) : words.pairAsk;
     message.textContent = 'Make a guess! There is no wrong guess.';
-    step.replaceChildren(choiceRow('gtt-guess', round.kind === 'one' ? resultChoices : thingChoices, (guess) => tryIt(guess)));
+    step.replaceChildren(choiceRow('gtt-guess', round.kind === 'one' ? resultChoices : thingChoices, (guess) => explainGuess(guess)));
 
-    // 2. Try it.
-    function tryIt(guess) {
+    // 2. Explain the guess.
+    function explainGuess(guess) {
       const said = round.kind === 'one' ? words[guess].guess : round.things[guess].name;
-      message.textContent = '';
-      step.replaceChildren(make('p', 'gtt-said', `Your guess: ${said}`));
+      question.textContent = `You guessed: ${said}. Why do you think so?`;
+      message.textContent = GUESS_PRAISE[i % GUESS_PRAISE.length];
+      step.replaceChildren(choiceRow('gtt-explain', reasonChoices, (explained) => tryIt(guess, explained)));
+    }
+
+    // 3. Try it.
+    function tryIt(guess, explained) {
+      question.textContent = 'Now try it and see!';
+      message.textContent = EXPLAIN_PRAISE;
+      step.replaceChildren();
       const go = step.appendChild(button('lw-button lw-enter gtt-go', '▶ Try it!', () => {
         go.disabled = true;
-        run(sim, () => tell(guess));
+        run(sim, () => tell(guess, explained));
       }));
     }
 
-    // 3. Tell what happened.
-    function tell(guess) {
+    // 4. Tell what happened.
+    function tell(guess, explained) {
       question.textContent = round.kind === 'one' ? 'What happened?' : words.pairTell;
+      message.textContent = '';
       const choices = round.kind === 'one'
         ? ['yes', 'no'].map((result) => ({ mark: words[result].mark, text: words[result].past, value: result }))
         : thingChoices;
@@ -346,16 +413,16 @@ export function render(container, puzzle, onDone, session = {}) {
           wiggle(node);
           return;
         }
-        message.textContent = guess === outcome ? 'You guessed it!' : 'Surprise! Scientists learn the most from surprises.';
-        why();
+        message.textContent = guess === outcome ? 'Your guess was right!' : 'Surprise! Your guess helped you find something new.';
+        why(guess, explained);
       }));
     }
 
-    // 4. Why.
-    function why() {
+    // 5. Why. 6. Learn (in finishRound).
+    function why(guess, explained) {
       const thing = subjectOf(round);
       question.textContent = words.why(thing.name, thing.result);
-      step.replaceChildren(choiceRow('gtt-why', round.reasons.map((r) => ({ text: r.text, value: r.id })), (id, node) => {
+      step.replaceChildren(choiceRow('gtt-why', reasonChoices, (id, node) => {
         if (state.round !== i) return;
         state = check(state, id);
         if (!state.last.correct) {
@@ -367,7 +434,7 @@ export function render(container, puzzle, onDone, session = {}) {
           return;
         }
         markRight(node);
-        finishRound(explain(round));
+        finishRound(explain(round), step, reflect(round, guess, explained));
       }));
     }
   }
@@ -396,7 +463,11 @@ export function render(container, puzzle, onDone, session = {}) {
         const sim = drawSim(round, option.pair.map((p) => p.thing), option.pair.map((p) => p.size));
         const go = button('lw-button lw-enter gtt-go', '▶ Try it!', () => {
           go.disabled = true;
-          run(sim, () => finishRound(explain(round)));
+          run(sim, () => {
+            const after = make('div', 'gtt-step');
+            step.replaceChildren(sim, after);
+            finishRound(explain(round), after);
+          });
         });
         step.replaceChildren(sim, go);
       });

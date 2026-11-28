@@ -1,33 +1,38 @@
 {
-  "about": "Experiments for Guess, Try, Tell, written for this app. Each test has its reasons: real ones (true science) and myths (ideas many children have that an experiment shows are wrong). For floating and magnets, every reason says which result it would predict: yes (it floats, it sticks) or no. For each object, why is the real reason for what happens, and wrong holds two reasons that predict the other result, so a wrong pick is always clearly wrong. For the balance, why is a real reason the heavy side goes down and wrong holds two myths; when a wrong reason is \"left\", the heavy thing goes on the right. surprise marks objects whose result goes against a common idea (a big watermelon floats, a small paperclip sinks); every day starts with one. Emoji are from 2019 or earlier.",
+  "about": "Experiments for Guess, Try, Tell, written for this app. Each test has its reasons: real ones (true science) and myths (ideas many children have that an experiment shows are wrong). For floating and magnets, every reason says which result it would predict: yes (it floats, it sticks) or no. For each object, why is the real reason for what happens, and wrong holds two reasons that predict the other result, so a wrong pick is always clearly wrong. For the balance, why is a real reason the heavy side goes down and wrong holds two myths; when a wrong reason is \"left\", the heavy thing goes on the right. Every reason has a mark, a picture shown beside its words. concepts holds the one idea each day is about (a day is one test), with a short title and the teaching shown after each round. surprise marks objects whose result goes against a common idea (a big watermelon floats, a small paperclip sinks); every day starts with one. Emoji are from 2019 or earlier.",
+  "concepts": {
+    "float": { "title": "Heavy for its size", "teach": "Big or small doesn't decide it. A thing that is light for its size floats, and a thing that is heavy for its size sinks." },
+    "magnet": { "title": "Only iron and steel stick", "teach": "A magnet pulls on iron and steel. Other metals, like gold and brass, don't stick, and neither do wood, cloth, or plastic." },
+    "balance": { "title": "Bigger isn't always heavier", "teach": "The heavier side of a balance goes down. A small thing made of heavy stuff, like metal, can be heavier than a big thing full of air." }
+  },
   "reasons": {
     "float": {
-      "light-for-size": { "text": "It is light for its size.", "predicts": "yes", "real": true },
-      "air": { "text": "It has lots of air inside.", "predicts": "yes", "real": true },
-      "heavy-for-size": { "text": "It is heavy for its size.", "predicts": "no", "real": true },
-      "big-sinks": { "text": "Big things always sink.", "predicts": "no" },
-      "heavy-sinks": { "text": "Heavy things always sink.", "predicts": "no" },
-      "hard-sinks": { "text": "Hard things always sink.", "predicts": "no" },
-      "fruit-sinks": { "text": "Fruit always sinks.", "predicts": "no" },
-      "small-floats": { "text": "Small things always float.", "predicts": "yes" },
-      "light-floats": { "text": "Light things always float.", "predicts": "yes" },
-      "food-floats": { "text": "Food always floats.", "predicts": "yes" }
+      "light-for-size": { "mark": "☁️", "text": "It is light for its size.", "predicts": "yes", "real": true },
+      "air": { "mark": "💨", "text": "It has lots of air inside.", "predicts": "yes", "real": true },
+      "heavy-for-size": { "mark": "🧱", "text": "It is heavy for its size.", "predicts": "no", "real": true },
+      "big-sinks": { "mark": "🐘", "text": "Big things always sink.", "predicts": "no" },
+      "heavy-sinks": { "mark": "🏋️", "text": "Heavy things always sink.", "predicts": "no" },
+      "hard-sinks": { "mark": "🔨", "text": "Hard things always sink.", "predicts": "no" },
+      "fruit-sinks": { "mark": "🍓", "text": "Fruit always sinks.", "predicts": "no" },
+      "small-floats": { "mark": "🐜", "text": "Small things always float.", "predicts": "yes" },
+      "light-floats": { "mark": "🍃", "text": "Light things always float.", "predicts": "yes" },
+      "food-floats": { "mark": "🍞", "text": "Food always floats.", "predicts": "yes" }
     },
     "magnet": {
-      "iron": { "text": "It is made of iron or steel.", "predicts": "yes", "real": true },
-      "not-iron": { "text": "It is not made of iron or steel.", "predicts": "no", "real": true },
-      "all-metal": { "text": "All metal sticks to a magnet.", "predicts": "yes" },
-      "shiny": { "text": "Shiny things always stick.", "predicts": "yes" },
-      "heavy-sticks": { "text": "Heavy things always stick.", "predicts": "yes" },
-      "small-never": { "text": "Small things never stick.", "predicts": "no" },
-      "big-never": { "text": "Big things never stick.", "predicts": "no" }
+      "iron": { "mark": "🔩", "text": "It is made of iron or steel.", "predicts": "yes", "real": true },
+      "not-iron": { "mark": "🚫", "text": "It is not made of iron or steel.", "predicts": "no", "real": true },
+      "all-metal": { "mark": "🥇", "text": "All metal sticks to a magnet.", "predicts": "yes" },
+      "shiny": { "mark": "✨", "text": "Shiny things always stick.", "predicts": "yes" },
+      "heavy-sticks": { "mark": "🏋️", "text": "Heavy things always stick.", "predicts": "yes" },
+      "small-never": { "mark": "🐜", "text": "Small things never stick.", "predicts": "no" },
+      "big-never": { "mark": "🐘", "text": "Big things never stick.", "predicts": "no" }
     },
     "balance": {
-      "heavy-stuff": { "text": "It is made of heavy stuff.", "real": true },
-      "more-stuff": { "text": "It has more of the same stuff.", "real": true },
-      "bigger": { "text": "Bigger things are always heavier." },
-      "left": { "text": "The left side always goes down." },
-      "air": { "text": "It is full of air." }
+      "heavy-stuff": { "mark": "🧱", "text": "It is made of heavy stuff.", "real": true },
+      "more-stuff": { "mark": "➕", "text": "It has more of the same stuff.", "real": true },
+      "bigger": { "mark": "🐘", "text": "Bigger things are always heavier." },
+      "left": { "mark": "⬅️", "text": "The left side always goes down." },
+      "air": { "mark": "💨", "text": "It is full of air." }
     }
   },
   "float": [

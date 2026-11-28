@@ -221,6 +221,8 @@ const PLAYS = {
         // Round 1: a tell that is wrong first (it only says "Look again"), then a wrong reason (crossed out), then the rest.
     const first = rounds[0];
     await tap('.gtt-guess .gtt-choice', 0);
+    if (!G.querySelector('.gtt-explain')) throw new Error('a guess should be followed by "Why do you think so?"');
+    await tap('.gtt-explain .gtt-choice', 0);
     await tryIt();
     const seen = first.kind === 'one' ? ['yes', 'no'].indexOf(game.outcomeOf(first)) : first.pick;
     await tap('.gtt-tell .gtt-choice', 1 - seen);
@@ -228,7 +230,9 @@ const PLAYS = {
     await tap('.gtt-tell .gtt-choice', seen);
     await tap('.gtt-why .gtt-choice', first.reasons.findIndex((r) => r.id !== first.answer));
     if (!G.querySelector('.gtt-crossed')) throw new Error('a wrong reason was not crossed out');
-    await tap('.gtt-why .gtt-choice', why(first)); await next();
+    await tap('.gtt-why .gtt-choice', why(first));
+    if (!G.querySelector('.gtt-learn')) throw new Error("the idea of the day was not taught after the round");
+    await next();
     for (const round of rounds.slice(1)) await playRound(round);`,
   'word-kinds': `
         await pick(game.KINDS.find((kind) => kind !== rounds[0].tags[rounds[0].target])); // one wrong answer first
