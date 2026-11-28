@@ -5560,6 +5560,197 @@ button.gr-row {
   font-size: 1.3rem;
 }
 
+/* ---------- Guess, Try, Tell ---------- */
+
+.gtt-question {
+  margin: 4px 0 6px;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.gtt-stage { gap: 8px; }
+
+.gtt-step {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The experiment: a box 170px tall with the things in lanes side by side. */
+.gtt-sim {
+  position: relative;
+  width: min(300px, calc(100vw - 48px));
+  height: 170px;
+  display: flex;
+  justify-content: space-around;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.gtt-lane {
+  position: relative;
+  flex: 1;
+}
+
+.gtt-thing {
+  position: absolute;
+  left: 50%;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+
+.gtt-small { font-size: 1.6rem; }
+.gtt-mid { font-size: 2.6rem; }
+.gtt-big { font-size: 3.4rem; }
+
+/* Sink or float: the thing starts above the water and drops in. A floater
+   stops at the top of the water; a sinker goes to the bottom. */
+.gtt-water {
+  position: absolute;
+  inset: 40% 0 0;
+  background: var(--water);
+  border-top: 3px dashed var(--here);
+}
+
+.gtt-sim-float .gtt-thing {
+  top: 4px;
+  transition: top 1.2s ease-in;
+}
+
+.gtt-sim-float.gtt-run .gtt-thing[data-result="yes"] { top: calc(40% - 0.55em); }
+.gtt-sim-float.gtt-run .gtt-thing[data-result="no"] { top: calc(100% - 1.05em); }
+
+/* Magnets: the magnet comes down and goes back up. A thing that sticks
+   goes up with it. */
+.gtt-magnet {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  font-size: 2rem;
+  transform: translateX(-50%) rotate(180deg);
+}
+
+.gtt-magnet ~ .gtt-thing { top: calc(100% - 1.1em); }
+
+.gtt-run .gtt-magnet { animation: gtt-dip 1.4s ease-in-out forwards; }
+.gtt-run .gtt-magnet ~ .gtt-thing[data-result="yes"] { animation: gtt-lift 1.4s ease-in-out forwards; }
+
+@keyframes gtt-dip {
+  0%, 100% { top: 2px; }
+  45%, 55% { top: calc(100% - 3.6rem); }
+}
+
+@keyframes gtt-lift {
+  0%, 50% { top: calc(100% - 1.1em); }
+  100% { top: 2.4rem; }
+}
+
+/* The balance: the beam is held flat, then tips to the heavy side. */
+.gtt-beam {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 92px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--muted);
+  transition: transform 1.2s ease-in-out;
+}
+
+.gtt-pan {
+  position: absolute;
+  bottom: 8px;
+  width: 4.2rem;
+  display: flex;
+  justify-content: center;
+  border-bottom: 5px solid var(--everyday-ink);
+}
+
+.gtt-pan-left { left: -6px; }
+.gtt-pan-right { right: -6px; }
+.gtt-pan .gtt-thing { position: static; transform: none; }
+
+.gtt-stand {
+  position: absolute;
+  left: calc(50% - 18px);
+  top: 100px;
+  border: 18px solid transparent;
+  border-top: 0;
+  border-bottom: 60px solid var(--muted);
+}
+
+.gtt-sim-balance.gtt-run[data-down="right"] .gtt-beam { transform: rotate(14deg); }
+.gtt-sim-balance.gtt-run[data-down="left"] .gtt-beam { transform: rotate(-14deg); }
+
+/* Choices: a guess or a "what happened" sits side by side; reasons stack. */
+.gtt-choices {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gtt-choice {
+  flex: 1 1 40%;
+  min-height: 56px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.gtt-why .gtt-choice,
+.gtt-fair .gtt-choice {
+  flex-basis: 100%;
+  min-height: 52px;
+}
+
+.gtt-mark { font-size: 1.6rem; }
+
+/* A wrong reason: crossed out, with an X (not only a color). */
+.gtt-crossed {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.gtt-crossed::before { content: "✗"; }
+
+.gtt-option-thing { line-height: 1; }
+
+.gtt-said {
+  margin: 0;
+  font-weight: 800;
+}
+
+.gtt-go { width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gtt-sim-float .gtt-thing,
+  .gtt-beam { transition: none; }
+  .gtt-run .gtt-magnet,
+  .gtt-run .gtt-magnet ~ .gtt-thing[data-result="yes"] { animation-duration: 1ms; }
+}
+
+/* Home card art: a melon on the water and a question mark. */
+.guess-try-tell-art {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 1.4rem;
+}
+
+.guess-try-tell-art i {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--fun-ink);
+}
+
 /* ---------- Tangram Pond ---------- */
 
 /* The board is 6 squares wide, so one square is about 50px: big enough to tap. */

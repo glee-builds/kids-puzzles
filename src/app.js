@@ -505,6 +505,11 @@ const GAMES = {
     how: ["Put your finger on an animal and trace across the pads to its match.", "Paths go up, down, left or right, and may not cross or share a pad."],
     art: "<span class=\"lily-pad-paths-art\"><i>🐸</i><i>●</i><i>🐸</i><i>🦆</i><i>▲</i><i>🦆</i></span>",
   },
+  'guess-try-tell': {
+    title: 'Guess, Try, Tell', kind: 'fun', legend: 'Guess first, then try it and find out why', levels: 3, data: () => [loadJson('data/experiments.json'), DAY, levelFor('guess-try-tell')],
+    how: ['Make a guess. There is no wrong guess!', 'Press "Try it!" to see what happens, tap what you saw, then pick why it happened.'],
+    art: '<span class="guess-try-tell-art">🍉<i>?</i></span>',
+  },
   maze: {
     title: 'Maze 1', kind: 'fun', legend: 'Trace from the green dot to the star', data: () => [20, undefined, mazeRoom()],
     how: ["Find the way through the maze.", "Put your finger on the green dot and trace the path."],

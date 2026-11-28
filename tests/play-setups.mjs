@@ -19,6 +19,22 @@ export default {
       G.querySelector(\`[data-piece="\${piece}"]\`).click(); await wait(60);
       G.querySelector(\`[data-place="\${place}"]\`).dispatchEvent(new MouseEvent("click", { bubbles: true })); await wait(60);
     };`,
+  'guess-try-tell': `
+        const game = await import('/src/games/guess-try-tell.js');
+    const data = await (await fetch('/data/experiments.json')).json();
+    const { rounds } = game.generate(seed.seedFor(today, 'guess-try-tell'), data, dayNumber, 1);
+    const tap = async (selector, k) => { G.querySelectorAll(selector)[k].click(); await wait(); };
+    // Press "Try it!" and wait until the experiment is over (the next step or the end of the round shows).
+    const tryIt = async () => { G.querySelector('.gtt-go').click(); for (let i = 0; i < 40 && !G.querySelector('.gtt-tell') && !message().startsWith('✓ Both') && !message().startsWith('✓ Neither'); i++) await wait(100); };
+    const why = (round) => round.reasons.findIndex((r) => r.id === round.answer);
+    // playRound(round) guesses, tries it, tells what happened, picks why, and presses Next.
+    const playRound = async (round) => {
+      await tap('.gtt-guess .gtt-choice', 0);
+      await tryIt();
+      await tap('.gtt-tell .gtt-choice', round.kind === 'one' ? ['yes', 'no'].indexOf(game.outcomeOf(round)) : round.pick);
+      await tap('.gtt-why .gtt-choice', why(round));
+      await next();
+    };`,
   'word-kinds': `
         const game = await import('/src/games/word-kinds.js');
     const { items } = await (await fetch('/data/word-kinds.json')).json();
