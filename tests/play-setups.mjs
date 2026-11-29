@@ -4,6 +4,30 @@
 // snippet only says what to play. `G`, `seed`, `today`, `wait`, `next`, and
 // `tapUntilRight` come from HELPERS in tests/screens.mjs.
 export default {
+  // playTurn() rolls once and fills the best open box (Old Turtle then plays at once).
+  // playOn(missFirst) plays turns until the cards are full, adds the total (one
+  // wrong total first if missFirst), and presses "All done".
+  'frog-dice': `
+    const game = await import('/src/games/frog-dice.js');
+    const tap = async (node) => { node.click(); await wait(40); };
+    const playTurn = async () => {
+      await tap(G.querySelector('.fd-roll'));
+      const dice = [...G.querySelectorAll('.fd-die')].map((die) => Number(die.dataset.value));
+      if (dice.some((die) => !(die >= 1 && die <= 6))) throw new Error('Roll did not roll 5 dice');
+      const open = [...G.querySelectorAll('button.fd-box:not(:disabled)')].map((node) => node.dataset.box);
+      const best = open.reduce((a, b) => (game.scoreFor(b, dice) > game.scoreFor(a, dice) ? b : a));
+      const box = G.querySelector('[data-box="' + best + '"]');
+      await tap(box);
+      if (game.scoreFor(best, dice) === 0) await tap(box); // a 0 box asks first
+    };
+    const playOn = async (missFirst = false) => {
+      for (let turn = 0; turn < 13 && G.querySelector('.fd-adding').hidden; turn++) await playTurn();
+      if (G.querySelector('.fd-adding').hidden) throw new Error('the cards were not full after 13 turns');
+      const [, top, bottom] = G.querySelector('.fd-question').textContent.match(/(\\d+) \\+ bottom (\\d+)/);
+      if (missFirst) await type(999);
+      await type(Number(top) + Number(bottom));
+      await tap(G.querySelector('.fd-next'));
+    };`,
   'lily-pad-paths': `
         const game = await import('/src/games/lily-pad-paths.js');
     const puzzle = game.generate(seed.seedFor(today, 'lily-pad-paths'), 1);

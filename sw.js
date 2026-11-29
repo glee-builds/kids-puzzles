@@ -43,6 +43,7 @@ const FILES = [
   'src/games/garden-rows.js',
   'src/games/fix-sentence.js',
   'src/games/fraction-pizza.js',
+  'src/games/frog-dice.js',
   'src/games/graph-it.js',
   'src/games/hoop-shots.js',
   'src/games/letter-scramble.js',

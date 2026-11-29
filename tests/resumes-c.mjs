@@ -4,6 +4,12 @@
 // is loaded again, the puzzle picked up where it left off). Some puzzles
 // have setup code that runs first: see tests/play-setups.mjs.
 export default {
+  // One turn each, then load again: both boxes stay filled, and the player rolls next.
+  'frog-dice': {
+    play: `await playTurn();`,
+    check: `G.querySelectorAll('.fd-box-filled').length === 1 && [...G.querySelectorAll('button.fd-box .fd-them')].filter((node) => !node.textContent.includes('–')).length === 1 && !G.querySelector('.fd-roll').hidden`,
+    finish: `await playOn();`,
+  },
   'lily-pad-paths': {
     play: `await join(0);`,
     check: `G.querySelectorAll('.lp-end.lp-joined').length === 2 && G.querySelectorAll('.lp-joined').length >= 3`,
