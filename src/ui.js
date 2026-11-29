@@ -256,19 +256,32 @@ export function fillIn(container, puzzle, onDone, session, game, { prefix, board
  *   prefix  for the class names: `${prefix}-question`, -stage, -message
  *           (the play area is also `round-stage`: a centered column, in styles.css)
  *   draw    draw(round) fills in the question and play area for a round
+ *   finishLabel  (optional) after the last round, wait for a button with this
+ *           label before calling onDone, so the last round's message can be
+ *           read before the celebration card covers it. Once tapped, the
+ *           button leads back to the puzzles.
  * Returns { question, stage, message, begin, finish }:
  *   begin(round)                    clear the frame and draw that round
  *   finish(text, nextRound, onDone) show `text`; then the Next button goes
  *                                   on to nextRound, or, after the last
  *                                   round, onDone() is called
  */
-export function roundFrame(container, { count, prefix, draw }) {
+export function roundFrame(container, { count, prefix, draw, finishLabel }) {
   const dots = progressDots(count);
   const question = make('div', `${prefix}-question`);
   const stage = make('div', `round-stage ${prefix}-stage`);
   const message = liveMessage(`${prefix}-message`, '');
   let upNext = 0;
-  const nextButton = button('button next-button', 'Next', () => begin(upNext));
+  let whenDone = null;
+  const nextButton = button('button next-button', 'Next', () => {
+    if (upNext < count) return begin(upNext);
+    if (!whenDone) return void (location.hash = ''); // finished: back to the puzzles
+    const done = whenDone;
+    whenDone = null;
+    nextButton.textContent = '← Back to puzzles';
+    container.classList.add('finished');
+    done();
+  });
   nextButton.hidden = true;
   container.append(dots.node, question, stage, message, nextButton);
 
@@ -285,7 +298,11 @@ export function roundFrame(container, { count, prefix, draw }) {
     message.textContent = text;
     upNext = nextRound;
     dots.update((i) => i < nextRound, nextRound);
-    if (nextRound >= count) {
+    if (nextRound >= count && finishLabel) {
+      whenDone = onDone;
+      nextButton.textContent = finishLabel;
+      nextButton.hidden = false;
+    } else if (nextRound >= count) {
       container.classList.add('finished');
       onDone();
     } else {
