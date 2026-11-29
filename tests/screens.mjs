@@ -302,8 +302,15 @@ const PLAYS = {
     const spots = game.positions(game.generate(seed.seedFor(today, 'number-line')));
     for (const spot of spots.slice(1)) await type(spot);`,
   'mystery-word': `
+    // A made-up word gets a kind message and doesn't use up a try.
+    await type('zzzzz'); await wait(350);
+    if (!/real word/.test(G.querySelector('.wg-message').textContent)) throw new Error('a made-up word was not turned away kindly');
+    if (G.querySelector('.wg-tile[class*="mark-"]')) throw new Error('a made-up word used up a try');
+    for (let i = 0; i < 5; i++) key('Backspace');
+    // None of these is ever the mystery word.
+    const realGuesses = ['zebra', 'happy', 'pizza', 'lemon', 'robot', 'candy'];
     for (let guess = 0; guess < 6; guess++) {
-      await type('zzzzz'); await wait(350);
+      await type(realGuesses[guess]); await wait(350);
       // After the third wrong guess the clue sentence shows, and the screen must still fit.
       if (guess === 2) {
         if (!G.querySelector('.wg-sentence')) throw new Error('no clue sentence after 3 wrong guesses');
@@ -400,9 +407,9 @@ const TOP_LEVELS = ['guess-try-tell', 'lily-pad-paths', 'word-kinds', 'word-buil
 const DONE_DOTS = `const doneDots = (n) => G.querySelectorAll('.so-dot-done').length === n;`;
 const RESUMES = {
   'mystery-word': {
-    play: `await type('zzzzz'); await wait(350); await type('qqqqq'); await wait(350);`,
-    check: `[...G.querySelectorAll('.wg-tile')].slice(0, 10).map((tile) => tile.textContent.toLowerCase()).join('') === 'zzzzzqqqqq'`,
-    finish: `for (let guess = 0; guess < 4; guess++) { await type('zzzzz'); await wait(350); }`,
+    play: `await type('zebra'); await wait(350); await type('happy'); await wait(350);`,
+    check: `[...G.querySelectorAll('.wg-tile')].slice(0, 10).map((tile) => tile.textContent.toLowerCase()).join('') === 'zebrahappy'`,
+    finish: `for (const word of ['pizza', 'lemon', 'robot', 'candy']) { await type(word); await wait(350); }`,
   },
   'bug-groups': { play: `await tapUntilRight('.grp-picture'); await next();`, check: `doneDots(1) && !G.querySelector('.grp-picture')` },
   'garden-rows': {

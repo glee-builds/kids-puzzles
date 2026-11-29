@@ -331,8 +331,8 @@ const GROUPS = [
 
 const GAMES = {
   'mystery-word': {
-    title: 'Mystery Word', kind: 'spelling', file: 'word-guess', data: () => [words('level-3'), DAY, part('spelling', 'words')],
-    how: ["Guess the hidden 5-letter word. You get 6 tries.", "Green letters are in the right spot. Purple letters are in the word, but somewhere else."],
+    title: 'Mystery Word', kind: 'spelling', file: 'word-guess', data: () => [words('level-3'), DAY, part('spelling', 'words'), loadJson('data/words/guesses.json')],
+    how: ["Guess the hidden 5-letter word. Each guess must be a real word. You get 6 tries.", "Green letters are in the right spot. Purple letters are in the word, but somewhere else."],
     art: '<span class="mini mini-a">A</span><span class="mini mini-q">?</span>',
   },
   'letter-scramble': {

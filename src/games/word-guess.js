@@ -8,7 +8,7 @@
 // This file holds the game's rules only. The screen comes later, in render().
 
 import { dealForDay } from '../seed.js';
-import { make, button, liveMessage, letterKeyboard } from '../ui.js';
+import { make, button, liveMessage, letterKeyboard, wiggle } from '../ui.js';
 
 export const MAX_GUESSES = 6;
 
@@ -19,13 +19,39 @@ export const MAX_GUESSES = 6;
 // The word is dealt from a deck, one a day, so no word repeats until the
 // whole list has been used. (The seed isn't needed; every game's generate
 // takes one so they all work the same way.)
-export function generate(seed, words, dayNumber, sentences = []) {
+//
+// `guessList` is the real words a guess may be (data/words/guesses.json).
+// Without one, any letters count as a guess.
+export function generate(seed, words, dayNumber, sentences = [], guessList = null) {
   const [answer] = dealForDay(words, 1, dayNumber, 'word-guess');
   // A sentence with a blank where the word goes, if there is one for this
   // word (from data/spelling.json). It's shown after a few wrong guesses.
   const sentence = sentences.find((entry) => entry.word === answer)?.sentence || null;
-  return { answer, length: answer.length, maxGuesses: MAX_GUESSES, sentence };
+  const puzzle = { answer, length: answer.length, maxGuesses: MAX_GUESSES, sentence };
+  if (guessList) puzzle.realWords = realWords(guessList, answer);
+  return puzzle;
 }
+
+/**
+ * The words a guess may be, as a Set: every word in the guess list
+ * (data/words/guesses.json, its words grouped by first letter), plus the
+ * answer, so the answer always counts.
+ */
+export function realWords(guessList, answer) {
+  return new Set([...Object.values(guessList.words).flat(), answer]);
+}
+
+/**
+ * Is this guess a word the puzzle knows? A puzzle without a word list
+ * (some tests) takes any letters.
+ */
+export function isRealWord(puzzle, guess) {
+  return !puzzle.realWords || puzzle.realWords.has(String(guess).toLowerCase());
+}
+
+// What the screen says when a guess isn't a word it knows. The guess
+// doesn't use up a try, so the player just changes a letter or two.
+export const NOT_A_WORD = 'Hmm, I don\'t know that word. Try a real word!';
 
 const GUESSES_BEFORE_SENTENCE = 3;
 
@@ -67,7 +93,7 @@ export function markGuess(guess, answer) {
  * Take one guess and return the new state. The old state is not changed.
  * status becomes 'won' when the word is found, or 'revealed' after the
  * last try (the screen then shows the word kindly; there is no penalty).
- * Any letters count as a guess; there is no "not a word" rejection.
+ * The screen asks isRealWord first, so a made-up word never reaches here.
  */
 export function check(state, guess) {
   if (state.status !== 'playing') {
@@ -224,6 +250,12 @@ export function render(container, puzzle, onDone, session = {}) {
     if (typed.length < puzzle.length) {
       const missing = puzzle.length - typed.length;
       message.textContent = `Add ${missing} more letter${missing === 1 ? '' : 's'}.`;
+      return;
+    }
+    if (!isRealWord(puzzle, typed)) {
+      // Not a word: the letters stay so the player can change some. No try is used.
+      message.textContent = NOT_A_WORD;
+      wiggle(tiles[state.guesses.length][0].parentElement);
       return;
     }
     state = check(state, typed);
