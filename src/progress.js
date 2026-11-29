@@ -26,6 +26,16 @@
 //     rainbow lists the ones won a third time, after every one was shiny.
 //   - plays counts how many days each game has been finished, ever (for
 //     the grown-up page). The day-by-day history keeps the last 4 weeks.
+//   - stats counts, for each game, what hints at a favorite (for the
+//     grown-up page): days it was opened, days it was chosen (opened when
+//     it wasn't in that day's 5), days it was finished, and replays
+//     (finished again on a day it was already done, when there's no gift).
+//     Opened but not finished is a day it was left. Counting began
+//     2026-11-29, so these are not the same as plays.
+//   - misses counts, for each word or fact, how many days it was missed,
+//     ever, and the last day. Unlike review, an item stays here after it
+//     goes well, so the grown-up page can show what was hard. Each game
+//     keeps its 50 most-missed items.
 
 export const STORAGE_KEY = 'kids-puzzles.progress';
 export const KEEP_DAYS = 28; // how many days of "finished" history to keep (4 weeks)
@@ -33,7 +43,7 @@ export const KEEP_DAYS = 28; // how many days of "finished" history to keep (4 w
 export function emptyProgress() {
   // previous: the last day and streak before lastDay, so a caught-up day
   // can join the two runs back together.
-  return { streak: 0, totalDays: 0, lastDay: null, previous: null, finished: {}, plays: {}, stickers: [], shiny: [], rainbow: [], results: {}, levels: {}, review: {}, seen: [] };
+  return { streak: 0, totalDays: 0, lastDay: null, previous: null, finished: {}, plays: {}, stickers: [], shiny: [], rainbow: [], results: {}, levels: {}, review: {}, seen: [], stats: {}, misses: {} };
 }
 
 /** Whole days from one "YYYY-MM-DD" to another (b minus a). */
@@ -202,6 +212,43 @@ export function itemsThisWeek(progress, today, games) {
     }
   }
   return items;
+}
+
+const NO_STATS = { opened: 0, chosen: 0, finished: 0, replays: 0, day: null };
+
+/**
+ * Count that `game` was opened on `day`. Only the first open each day
+ * counts. `chosen` says it wasn't one of that day's 5. Returns new progress.
+ */
+export function recordOpen(progress, day, game, { chosen = false } = {}) {
+  const was = { ...NO_STATS, ...progress.stats?.[game] };
+  if (was.day === day) return progress;
+  const now = { ...was, opened: was.opened + 1, chosen: was.chosen + (chosen ? 1 : 0), day };
+  return { ...progress, stats: { ...progress.stats, [game]: now } };
+}
+
+/**
+ * Count that `game` was finished. `firstTime` says it's the first finish
+ * that day; any other finish is a replay. Returns new progress.
+ */
+export function recordFinishStats(progress, game, { firstTime }) {
+  const was = { ...NO_STATS, ...progress.stats?.[game] };
+  const now = firstTime ? { ...was, finished: was.finished + 1 } : { ...was, replays: was.replays + 1 };
+  return { ...progress, stats: { ...progress.stats, [game]: now } };
+}
+
+const MISSES_KEPT = 50; // the most items one game keeps in its miss count
+
+/** Add one to the miss count of each item in `missed` for `game`, on `day`. Returns new progress. */
+export function recordMisses(progress, game, day, missed = []) {
+  if (!missed.length) return progress;
+  const counts = { ...progress.misses?.[game] };
+  for (const item of new Set(missed)) counts[item] = { count: (counts[item]?.count || 0) + 1, last: day };
+  // Too many: keep the most missed, and the most recent among equals.
+  const kept = Object.entries(counts)
+    .sort(([, a], [, b]) => b.count - a.count || (b.last > a.last ? 1 : b.last < a.last ? -1 : 0))
+    .slice(0, MISSES_KEPT);
+  return { ...progress, misses: { ...progress.misses, [game]: Object.fromEntries(kept) } };
 }
 
 /** Remember that a puzzle's "How to play" card was read. Returns new progress. */

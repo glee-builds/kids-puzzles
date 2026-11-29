@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   emptyProgress, daysBetween, recordFinish, currentStreak, isFinished, addSticker, rate, recordResult, levelOf, trend, recordReview, dueItems, weekSummary, itemsThisWeek, RESULTS_KEPT, load, save, STORAGE_KEY, KEEP_DAYS, toBackup, fromBackup,
+  recordOpen, recordFinishStats, recordMisses,
 } from '../src/progress.js';
 
 // A stand-in for the browser's localStorage, so tests run in Node.
@@ -358,4 +359,49 @@ test('a backup code brings back the same progress, and a bad code brings back no
   assert.equal(fromBackup(toBackup({ hello: 1 })), null); // not progress
   // An older backup without the newer parts gets them filled in.
   assert.deepEqual(fromBackup(toBackup({ streak: 2, finished: {} })).rainbow, []);
+});
+
+// ---------- Counts for the grown-up page: favorites and misses ----------
+
+test('recordOpen counts the first open each day, and whether it was chosen', () => {
+  let p = recordOpen(emptyProgress(), '2026-11-29', 'maze', { chosen: true });
+  p = recordOpen(p, '2026-11-29', 'maze', { chosen: true }); // opened again the same day
+  p = recordOpen(p, '2026-11-30', 'maze'); // one of the day's 5
+  assert.deepEqual(p.stats.maze, { opened: 2, chosen: 1, finished: 0, replays: 0, day: '2026-11-30' });
+});
+
+test('recordFinishStats counts the first finish, and later ones as replays', () => {
+  let p = recordFinishStats(emptyProgress(), 'maze', { firstTime: true });
+  p = recordFinishStats(p, 'maze', { firstTime: false });
+  p = recordFinishStats(p, 'maze', { firstTime: false });
+  assert.equal(p.stats.maze.finished, 1);
+  assert.equal(p.stats.maze.replays, 2);
+  assert.equal(p.stats.maze.opened, 0);
+});
+
+test('recordMisses counts each item once a day and keeps it after it goes well', () => {
+  let p = recordMisses(emptyProgress(), 'spell-it', '2026-11-29', ['ship', 'ship', 'frog']);
+  p = recordMisses(p, 'spell-it', '2026-12-01', ['ship']);
+  p = recordReview(p, 'spell-it', 10, { practiced: ['ship'], missed: [] });
+  assert.deepEqual(p.misses['spell-it'], { ship: { count: 2, last: '2026-12-01' }, frog: { count: 1, last: '2026-11-29' } });
+  assert.equal(recordMisses(p, 'spell-it', '2026-12-02', []), p, 'nothing missed: nothing changes');
+});
+
+test('recordMisses keeps the 50 most-missed items of a game', () => {
+  let p = recordMisses(emptyProgress(), 'bug-groups', '2026-11-29', ['3x4']);
+  p = recordMisses(p, 'bug-groups', '2026-11-30', ['3x4']);
+  p = recordMisses(p, 'bug-groups', '2026-12-01', Array.from({ length: 60 }, (_, i) => `item${i}`));
+  const kept = p.misses['bug-groups'];
+  assert.equal(Object.keys(kept).length, 50);
+  assert.equal(kept['3x4'].count, 2, 'the most missed stays');
+});
+
+test('a save from before stats and misses loads with empty ones, and they survive a backup', () => {
+  const old = { streak: 1, totalDays: 1, lastDay: '2026-11-28', finished: { '2026-11-28': ['maze'] } };
+  const p = load(fakeStorage({ [STORAGE_KEY]: JSON.stringify(old) }));
+  assert.deepEqual(p.stats, {});
+  assert.deepEqual(p.misses, {});
+  const q = recordMisses(recordOpen(p, '2026-11-29', 'maze', { chosen: true }), 'spell-it', '2026-11-29', ['ship']);
+  assert.deepEqual(fromBackup(toBackup(q)).stats, q.stats);
+  assert.deepEqual(fromBackup(toBackup(q)).misses, q.misses);
 });
