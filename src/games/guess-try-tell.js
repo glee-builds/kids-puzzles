@@ -329,6 +329,7 @@ export function render(container, puzzle, onDone, session = {}) {
   const frame = roundFrame(container, {
     count: puzzle.rounds.length,
     prefix: 'gtt',
+    finishLabel: 'All done ✓', // the last idea card stays readable until tapped
     draw: (i) => (puzzle.rounds[i].kind === 'fair' ? drawFair : drawRound)(puzzle.rounds[i], i),
   });
   const { question, stage, message } = frame;
@@ -341,7 +342,8 @@ export function render(container, puzzle, onDone, session = {}) {
       if (extra) card.append(make('p', 'gtt-learn-you', extra));
       step.replaceChildren(card);
     }
-    session.save?.({ round: state.round, misses });
+    // After the last round nothing is saved: leaving before "All done" plays that round again.
+    if (state.round < puzzle.rounds.length) session.save?.({ round: state.round, misses });
     frame.finish(text, state.round, () => onDone({ status: state.status, misses, helped: 0 }));
   };
 
