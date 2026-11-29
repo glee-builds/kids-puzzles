@@ -159,7 +159,9 @@ function finishGame(game, result) {
   if (firstTime) {
     progress = progressStore.recordResult(progress, playDay, game, result, { maxLevel: GAMES[game].levels || 1 });
     if (result?.practiced) progress = progressStore.recordReview(progress, game, DAY, result);
+    if (result?.missed) progress = progressStore.recordMisses(progress, game, playDay, result.missed);
   }
+  progress = progressStore.recordFinishStats(progress, game, { firstTime });
   progressStore.save(progress);
   const hopped = progress.totalDays > before;
   updateHome();
@@ -856,6 +858,9 @@ function show() {
 
   if (current in GAMES && !started.has(current)) {
     started.add(current);
+    // For the grown-up page: opened today, and whether it was picked from outside the day's 5.
+    progress = progressStore.recordOpen(progress, playDay, current, { chosen: !todaysPuzzles().includes(current) });
+    progressStore.save(progress);
     startGame(current);
   } else {
     refitMaze(); // opened before, perhaps with the screen held the other way
