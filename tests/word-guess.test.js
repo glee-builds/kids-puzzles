@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { seedFor } from '../src/seed.js';
-import { generate, start, check, markGuess, verify, clue, MAX_GUESSES } from '../src/games/word-guess.js';
+import { generate, start, check, markGuess, verify, clue, isRealWord, realWords, MAX_GUESSES } from '../src/games/word-guess.js';
 import { loadData, assertValid } from './helpers.js';
 
 const level1 = loadData('words/level-1.json');
@@ -72,8 +72,9 @@ test('check: capital letters are accepted', () => {
   assert.equal(check(start(catPuzzle), 'CAT').status, 'won');
 });
 
-test('check: any three letters count as a guess, even if not a real word', () => {
+test('check: a puzzle without a word list takes any letters', () => {
   assert.equal(check(start(catPuzzle), 'zzz').status, 'playing');
+  assert.equal(isRealWord(catPuzzle, 'zzz'), true);
 });
 
 test('check: after the last try the word is revealed', () => {
@@ -187,4 +188,38 @@ test('a puzzle carries the sentence for its word, if there is one', () => {
   assert.equal(generate(0, words, 3, sentences).sentence, 'The ___ sat on a log.');
   assert.equal(generate(0, words, 3).sentence, null);
   assert.equal(generate(0, words, 3, [{ word: 'zzz', sentence: 'No.' }]).sentence, null);
+});
+
+// --- real words only ---
+
+const guessList = loadData('words/guesses.json');
+const level3 = Object.values(loadData('words/level-3.json').words).flat();
+const today = generate(0, level3, 0, [], guessList);
+
+test('a made-up word is not a guess; a real one is', () => {
+  for (const word of ['zzzzz', 'qwert', 'aaaaa', 'xkcdq']) {
+    assert.equal(isRealWord(today, word), false, word);
+  }
+  for (const word of ['frogs', 'happy', 'zebra', 'pizza', 'baked', 'cries', 'boxes', 'cards', 'TACOS']) {
+    assert.equal(isRealWord(today, word), true, word);
+  }
+});
+
+test('every answer counts as a real word on its own day', () => {
+  for (let day = 0; day < level3.length; day++) {
+    const puzzle = generate(0, level3, day, [], guessList);
+    assert.ok(isRealWord(puzzle, puzzle.answer), puzzle.answer);
+  }
+});
+
+test('the answer counts even if it were missing from the guess list', () => {
+  assert.ok(realWords({ words: { a: ['apple'] } }, 'zesty').has('zesty'));
+});
+
+test('the misspellings Spell It teaches as mistakes are not real words here', () => {
+  const misspellings = loadData('spelling.json').words.flatMap((entry) => entry.misspellings);
+  // Two more from Fix the Sentence and Spell It's endings.
+  for (const word of [...misspellings, 'dishs', 'babys']) {
+    if (word.length === 5) assert.equal(isRealWord(today, word), false, `"${word}" is taught as a mistake`);
+  }
 });

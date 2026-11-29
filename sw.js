@@ -85,6 +85,7 @@ const FILES = [
   'data/words/level-1.json',
   'data/words/level-2.json',
   'data/words/level-3.json',
+  'data/words/guesses.json',
   'assets/apple-touch-icon.png',
   'assets/frog.svg',
   'assets/icon-192.png',

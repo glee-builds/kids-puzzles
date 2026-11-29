@@ -107,3 +107,27 @@ test('every level 3 word has the spelling pattern of its group', () => {
     }
   }
 });
+
+// --- guesses.json: the real words Mystery Word accepts as a guess ---
+
+const guesses = loadList('guesses.json');
+
+test('every guess word is five lowercase letters, filed under its first letter, once', () => {
+  const seen = new Set();
+  for (const [letter, words] of Object.entries(guesses.words)) {
+    for (const word of words) {
+      assert.match(word, /^[a-z]{5}$/, `"${word}" is not five lowercase letters`);
+      assert.equal(word[0], letter, `"${word}" is filed under "${letter}"`);
+      assert.ok(!seen.has(word), `"${word}" appears more than once`);
+      seen.add(word);
+    }
+  }
+  assert.ok(seen.size > 10000, `only ${seen.size} words: real words a child knows would be turned away`);
+});
+
+test('every level 3 word is in the guess list', () => {
+  const known = new Set(Object.values(guesses.words).flat());
+  for (const word of Object.values(loadList('level-3.json').words).flat()) {
+    assert.ok(known.has(word), `"${word}" is an answer but not in guesses.json`);
+  }
+});
