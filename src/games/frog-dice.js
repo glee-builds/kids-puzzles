@@ -378,6 +378,7 @@ export function render(container, puzzle, onDone, session = {}) {
   container.className = 'game fd';
   const diceRow = make('div', 'fd-dice');
   const dieButtons = Array.from({ length: DICE }, (_, i) => diceRow.appendChild(button('fd-die', '', () => tapDie(i))));
+  for (const node of dieButtons) node.addEventListener('animationend', () => node.classList.remove('fd-spin'));
   const message = liveMessage('fd-message', '');
   const rollButton = button('button fd-roll', 'Roll', tapRoll);
   const doneButton = button('button next-button fd-next', 'All done ✓', tapDone);
@@ -419,11 +420,13 @@ export function render(container, puzzle, onDone, session = {}) {
 
   function tapRoll() {
     if (state.turn !== 'you' || state.status !== 'playing' || state.rollsLeft <= 0) return;
+    const rolled = state.dice ? state.held.map((kept) => !kept) : Array(DICE).fill(true);
     state = roll(state, puzzle);
     askZero = null;
     ghost = null;
     keep();
     draw(state.rollsLeft ? 'Tap dice to keep them, then roll again. Or pick a box.' : 'No rolls left. Pick a box.');
+    spin(rolled);
   }
 
   function tapDie(i) {
@@ -452,8 +455,19 @@ export function render(container, puzzle, onDone, session = {}) {
     const { last } = state;
     ghost = last.dice;
     const theirs = `🐢 got ${last.points} in ${nameOf(last.box)}.`;
-    if (state.status !== 'playing') return endOfCards(`${mine} ${theirs}`);
-    draw(`${mine} ${theirs}`);
+    if (state.status !== 'playing') endOfCards(`${mine} ${theirs}`);
+    else draw(`${mine} ${theirs}`);
+    spin(Array(DICE).fill(true)); // Old Turtle's dice tumble in
+  }
+
+  /** Spin the dice that were just rolled (`which[i]` is true for die i). */
+  function spin(which) {
+    dieButtons.forEach((node, i) => {
+      if (!which[i]) return;
+      node.classList.remove('fd-spin');
+      void node.offsetWidth; // makes the browser notice, so the spin plays again
+      node.classList.add('fd-spin');
+    });
   }
 
   /** Both cards are full: the player adds up the total. */
@@ -513,7 +527,8 @@ export function render(container, puzzle, onDone, session = {}) {
       const held = Boolean(state.dice) && state.held[i];
       node.replaceChildren(dieArt(value || (faded ? ghost[i] : 0)));
       node.dataset.value = value || '';
-      node.className = 'fd-die' + (value ? '' : faded ? ' fd-die-faded' : ' fd-die-blank') + (held ? ' fd-held' : '');
+      const spinning = node.classList.contains('fd-spin'); // a spin keeps going when the screen is drawn again
+      node.className = 'fd-die' + (value ? '' : faded ? ' fd-die-faded' : ' fd-die-blank') + (held ? ' fd-held' : '') + (spinning ? ' fd-spin' : '');
       node.setAttribute('aria-label', value ? `Die ${i + 1}: ${WORDS[value]}${held ? ', kept' : ''}` : `Die ${i + 1}: not rolled yet`);
       node.setAttribute('aria-pressed', String(held));
       node.disabled = !you || !state.dice || state.rollsLeft <= 0;

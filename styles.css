@@ -6026,6 +6026,27 @@ button.gr-row {
 .fd-die-blank { background: var(--surface); border-style: dashed; }
 .fd-die-faded { opacity: 0.45; }
 
+/* A die that was just rolled tumbles: it spins and bounces into place. */
+.fd-spin { animation: fd-spin 550ms ease-out; }
+.fd-die-faded.fd-spin { animation-name: fd-spin-faded; }
+
+@keyframes fd-spin {
+  0% { transform: rotate(0deg) scale(0.6); }
+  60% { transform: rotate(600deg) scale(1.1); }
+  100% { transform: rotate(720deg) scale(1); }
+}
+
+/* Old Turtle's dice keep their faded look while they spin. */
+@keyframes fd-spin-faded {
+  0% { transform: rotate(0deg) scale(0.6); opacity: 0.2; }
+  60% { transform: rotate(600deg) scale(1.05); }
+  100% { transform: rotate(720deg) scale(1); opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-spin { animation: none; }
+}
+
 /* A kept die sits on a lily pad: a green ring and a check mark (not color alone). */
 .fd-held {
   position: relative;
