@@ -467,7 +467,7 @@ const GAMES = {
   },
   'frog-dice': {
     title: 'Frog Dice', kind: 'fun', legend: 'Roll, keep, and score. Beat Old Turtle!', data: () => [],
-    how: ['Roll 5 dice. Tap dice to keep them, then roll the rest. You get 3 rolls.', 'Pick a box on the card and type its points. The bigger total beats Old Turtle!'],
+    how: ['Roll 5 dice. Tap dice to keep them, then roll the rest. You get 3 rolls.', 'Pick a box on the card for your points. Fill all 13, then add up your total to see if you beat Old Turtle!'],
     art: '<span class="fd-art"><i></i><i></i><i></i><i></i><i></i></span>',
   },
   'place-value': {

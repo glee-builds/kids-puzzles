@@ -210,7 +210,7 @@ const HELPERS = `
 `;
 const PLAYS = {
   'frog-dice': `
-    // One wrong total on the first box, then the whole game.
+    // The whole game, then one wrong total before the right one.
     await playOn(true);`,
   'lily-pad-paths': `
         cell(puzzle.solution[0][1]).click(); await wait(30); // no animal is picked yet, so nothing happens
@@ -472,7 +472,7 @@ const EXPECTED = {
   'mystery-word': 'hard',  // never found: the word is shown
   'end-marks': 'hard',     // two rounds are shown after 3 misses
   'coin-count': 'ok',      // two misses, no totals shown
-  'frog-dice': 'ok',       // one wrong total, none shown
+  'frog-dice': 'ok',       // one wrong total at the end, none shown
 };
 
 // ---------- The checks ----------

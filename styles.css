@@ -6004,11 +6004,10 @@ button.gr-row {
 /* ---------- Frog Dice ---------- */
 
 .fd-dice {
-  --die: min(58px, calc((100vw - 72px) / 5));
+  --die: min(52px, calc((100vw - 72px) / 5));
   display: flex;
   justify-content: center;
   gap: 8px;
-  margin-top: 8px;
 }
 
 /* A die: white with dark dots. */
@@ -6050,61 +6049,72 @@ button.gr-row {
   line-height: 20px;
 }
 
-.fd-message { margin: 10px 0 8px; font-size: 1rem; min-height: 2.6em; }
+.fd-message { margin: 6px 0; font-size: 0.95rem; min-height: 2.5em; line-height: 1.25; }
 
-.fd-controls { display: flex; justify-content: center; }
-.fd-controls .button { margin-top: 0; min-width: 200px; border: none; font: inherit; font-weight: 800; cursor: pointer; }
+.fd .button { display: block; margin: 0 auto; min-width: 200px; border: none; font: inherit; font-weight: 800; cursor: pointer; }
 .fd-roll:disabled { opacity: 0.5; cursor: default; }
-.fd-hurry { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px var(--border); }
+.fd .next-button { width: 100%; }
 
-/* The score card: 6 boxes, 2 across. */
+/* The score card: the top boxes on the left, the bottom ones on the right. */
 .fd-card {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 6px;
+  margin-top: 8px;
 }
 
+.fd-column { display: flex; flex-direction: column; gap: 3px; }
+
+/* A row: the box's name and rule, then the player's points, then Old Turtle's. */
+.fd-head, .fd-box {
+  display: grid;
+  grid-template-columns: 1fr 34px 26px;
+  align-items: center;
+  column-gap: 2px;
+}
+
+.fd-head { padding: 0 6px; color: var(--muted); font-size: 0.75rem; font-weight: 800; text-align: center; }
+
 .fd-box {
-  min-height: 64px;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
+  min-height: 48px;
+  padding: 2px 6px;
   border: 2px solid var(--border);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
 }
 
 .fd-box:disabled { cursor: default; }
-.fd-box-name { font-weight: 800; font-size: 0.95rem; }
-.fd-box-rule { color: var(--muted); font-size: 0.75rem; }
-.fd-box-scores { display: flex; justify-content: space-between; width: 100%; font-size: 0.9rem; }
-.fd-them { color: var(--muted); }
+.fd-box-label { display: flex; flex-direction: column; text-align: left; line-height: 1.1; }
+.fd-box-name { font-weight: 800; font-size: 0.8rem; }
+.fd-box-rule { color: var(--muted); font-size: 0.65rem; }
+.fd-you { font-size: 0.95rem; }
+.fd-them { color: var(--muted); font-size: 0.8rem; }
 
-/* A box the player can pick now: an orange edge. */
+/* A box the player can pick now: an orange edge, and the points it would get. */
 .fd-box-open { border-color: var(--go); }
+.fd-box-open .fd-you { color: var(--numbers-ink); }
+.fd-box-zero { border-color: var(--border); }
+.fd-box-zero .fd-you { color: var(--muted); }
 
 /* A box the dice would give 0, tapped once: a dashed edge and a question mark. */
-.fd-box-ask { border-style: dashed; position: relative; }
-.fd-box-ask::after { content: '?'; position: absolute; top: 4px; right: 8px; font-weight: 800; color: var(--numbers-ink); }
+.fd-box-ask { border-style: dashed; border-color: var(--numbers-ink); }
+.fd-box-ask .fd-you::after { content: '?'; }
 
 /* A box the player has filled: a check mark beside the points. */
-.fd-box-filled .fd-you::after { content: ' ✓'; color: var(--here); }
+.fd-box-filled .fd-you::after { content: '✓'; margin-left: 1px; color: var(--here); font-size: 0.7rem; }
 
-.fd-totals { margin: 8px 0 0; text-align: center; font-weight: 700; }
+.fd-bonus { cursor: default; background: transparent; border-style: dotted; }
 
-/* Typing the points for a box. */
-.fd-question { margin: 4px 0; text-align: center; font-size: 1.3rem; font-weight: 800; }
-.fd-entry-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px; }
+/* Adding the total at the end. */
+.fd-adding { display: flex; flex-direction: column; gap: 8px; }
+.fd-question { margin: 4px 0 0; text-align: center; font-size: 1.3rem; font-weight: 800; }
 .fd-entry {
-  min-width: 72px;
-  margin: 0;
+  min-width: 96px;
+  margin: 0 auto;
   padding: 4px 10px;
   border: 2px solid var(--border);
   border-radius: 10px;
@@ -6113,19 +6123,6 @@ button.gr-row {
   font-size: 1.6rem;
   font-weight: 800;
 }
-.fd-other {
-  min-height: 48px;
-  padding: 0 14px;
-  border: 2px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.fd .next-button { margin-top: 0; }
 
 /* The card picture: one die showing five. */
 .fd-art {

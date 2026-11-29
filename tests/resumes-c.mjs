@@ -7,7 +7,7 @@ export default {
   // One turn each, then load again: both boxes stay filled, and the player rolls next.
   'frog-dice': {
     play: `await playTurn();`,
-    check: `G.querySelectorAll('.fd-box-filled').length === 1 && [...G.querySelectorAll('.fd-them')].filter((node) => !node.textContent.includes('–')).length === 1 && !G.querySelector('.fd-roll').hidden`,
+    check: `G.querySelectorAll('.fd-box-filled').length === 1 && [...G.querySelectorAll('button.fd-box .fd-them')].filter((node) => !node.textContent.includes('–')).length === 1 && !G.querySelector('.fd-roll').hidden`,
     finish: `await playOn();`,
   },
   'lily-pad-paths': {

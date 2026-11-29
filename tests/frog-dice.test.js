@@ -5,14 +5,16 @@ import assert from 'node:assert/strict';
 import { seedFor } from '../src/seed.js';
 import { everyDay, assertValid } from './helpers.js';
 import {
-  generate, verify, start, roll, toggleHold, choose, unchoose, check, turtleStep, turtleTurn,
-  playGame, winner, scoreFor, plan, dieAt, hintFor, questionFor, total, BOXES, TYPED, ROLLS, MAX_TRIES,
+  generate, verify, start, roll, toggleHold, choose, check, turtleStep, turtleTurn, playGame, winner,
+  scoreFor, totalsOf, sumParts, plan, dieAt, hintFor, BOXES, TOP, ROLLS, MAX_TRIES, BONUS,
 } from '../src/games/frog-dice.js';
 
 const seed = (key) => seedFor(key, 'frog-dice');
 const sample = generate(seed('2026-11-29'));
 /** A state on the player's turn with these dice already rolled. */
 const withDice = (dice, extra = {}) => ({ ...start(), dice, rollsLeft: 2, ...extra });
+/** A card with every box filled with `points`, leaving out the boxes in `except`. */
+const fullCard = (points, except = []) => Object.fromEntries(BOXES.filter((box) => !except.includes(box.id)).map((box) => [box.id, points]));
 
 test('every day for two years makes a game that can be played to the end', () => {
   everyDay((key) => {
@@ -20,7 +22,7 @@ test('every day for two years makes a game that can be played to the end', () =>
     assertValid(verify(puzzle), key);
     const end = playGame(puzzle);
     assert.equal(end.status, 'done', key);
-    assert.equal(Object.keys(end.cards.you).length + Object.keys(end.cards.turtle).length, 12, key);
+    assert.equal(Object.keys(end.cards.you).length + Object.keys(end.cards.turtle).length, 26, key);
   });
 });
 
@@ -43,19 +45,26 @@ test('dice are 1 to 6, and each number comes up about as often as the others', (
   for (let face = 1; face <= 6; face++) assert.ok(counts[face] > 850 && counts[face] < 1150, `${face}: ${counts[face]}`);
 });
 
-test('the boxes score the way the card says', () => {
+test('the boxes score the classic way', () => {
+  const none = { n1: 0, n2: 0, n3: 0, n4: 0, n5: 0, n6: 0, three: 0, four: 0, family: 0, little: 0, big: 0, pond: 0 };
   const cases = [
-    [[3, 5, 2, 4, 1], { splash: 15, three: 0, four: 0, family: 0, path: 20, pond: 0 }],
-    [[4, 4, 4, 2, 6], { splash: 20, three: 12, four: 0, family: 0, path: 0, pond: 0 }],
-    [[5, 5, 1, 5, 5], { splash: 21, three: 15, four: 20, family: 0, path: 0, pond: 0 }],
-    [[2, 2, 6, 6, 6], { splash: 22, three: 18, four: 0, family: 22, path: 0, pond: 0 }],
-    [[3, 3, 3, 3, 3], { splash: 15, three: 9, four: 12, family: 15, path: 0, pond: 50 }],
-    [[6, 4, 3, 5, 3], { splash: 21, three: 0, four: 0, family: 0, path: 20, pond: 0 }],
-    [[1, 2, 3, 5, 6], { splash: 17, three: 0, four: 0, family: 0, path: 0, pond: 0 }],
+    [[4, 4, 4, 2, 6], { ...none, n4: 12, n2: 2, n6: 6, three: 20, lucky: 20 }],
+    [[5, 5, 1, 5, 5], { ...none, n5: 20, n1: 1, three: 21, four: 21, lucky: 21 }],
+    [[2, 2, 6, 6, 6], { ...none, n2: 4, n6: 18, three: 22, family: 25, lucky: 22 }],
+    [[3, 3, 3, 3, 3], { ...none, n3: 15, three: 15, four: 15, pond: 50, lucky: 15 }],
+    [[6, 4, 3, 5, 3], { ...none, n6: 6, n4: 4, n3: 6, n5: 5, little: 30, lucky: 21 }],
+    [[2, 3, 4, 5, 6], { ...none, n2: 2, n3: 3, n4: 4, n5: 5, n6: 6, little: 30, big: 40, lucky: 20 }],
+    [[1, 2, 3, 5, 6], { ...none, n1: 1, n2: 2, n3: 3, n5: 5, n6: 6, lucky: 17 }],
   ];
   for (const [dice, want] of cases) {
     for (const box of BOXES) assert.equal(scoreFor(box.id, dice), want[box.id], `${box.id} for ${dice}`);
   }
+});
+
+test('the top earns 35 more at 63; the total is the top and the bottom', () => {
+  const top = { n1: 3, n2: 6, n3: 9, n4: 12, n5: 15, n6: 18 }; // three of each: exactly 63
+  assert.deepEqual(totalsOf({ ...top, lucky: 20 }), { raw: 63, bonus: BONUS, top: 98, bottom: 20, total: 118 });
+  assert.equal(totalsOf({ ...top, n6: 12 }).bonus, 0);
 });
 
 test('roll: the first roll rolls all 5, then kept dice stay and the rest change; 3 rolls a turn', () => {
@@ -75,95 +84,70 @@ test('roll: the first roll rolls all 5, then kept dice stay and the rest change;
   assert.equal(toggleHold(state, 1), state); // nothing to keep dice for after the last roll
 });
 
-test('the player types the points for the adding and times boxes; a right total fills the box', () => {
-  let state = choose(withDice([4, 4, 4, 2, 6]), 'three');
-  assert.equal(state.pending, 'three');
-  assert.equal(questionFor('three', state.dice), 'Three 4s: 3 × 4 = ?');
-  state = check(state, 12);
-  assert.equal(state.last.correct, true);
-  assert.equal(state.cards.you.three, 12);
-  assert.equal(state.turn, 'turtle');
-  assert.equal(state.dice, null);
-  assert.equal(state.misses, 0);
+test('choosing a box fills it with the points and hands the dice to Old Turtle', () => {
+  const state = choose(withDice([4, 4, 4, 2, 6]), 'three');
+  assert.equal(state.cards.you.three, 20);
+  assert.deepEqual([state.turn, state.dice, state.rollsLeft], ['turtle', null, ROLLS]);
+  assert.throws(() => choose({ ...state, turn: 'you', dice: [1, 1, 1, 1, 1] }, 'three')); // already filled
+  assert.equal(choose(withDice([1, 2, 3, 4, 6]), 'pond').cards.you.pond, 0); // a 0 is allowed
+  assert.throws(() => choose(start(), 'lucky')); // roll first
 });
 
-test('a wrong total is a miss with a hint; the third shows the points and fills the box', () => {
-  const dice = [5, 3, 6, 2, 2];
-  let state = choose(withDice(dice), 'splash');
-  assert.equal(questionFor('splash', dice), '5 + 3 + 6 + 2 + 2 = ?');
-  state = check(state, 17);
-  assert.deepEqual([state.last.correct, state.last.shown, state.pending, state.misses], [false, false, 'splash', 1]);
-  assert.match(hintFor('splash', dice, 1), /one die at a time/);
-  state = check(state, 19);
-  assert.match(hintFor('splash', dice, 2), /5, 8, 14, …/);
-  state = check(state, 20);
-  assert.equal(state.last.shown, true);
-  assert.equal(state.cards.you.splash, 18);
-  assert.deepEqual([state.misses, state.helped], [MAX_TRIES, 1]);
-  assert.equal(hintFor('four', [5, 5, 5, 5, 1], 2), 'Not quite. Count by 5s: 5, 10, 15, …');
-});
-
-test('Hop Path, Whole Pond, and a box worth 0 fill at once, with nothing to type', () => {
-  let state = choose(withDice([1, 2, 3, 4, 6]), 'path');
-  assert.deepEqual([state.pending, state.cards.you.path], [null, 20]);
-  state = choose(withDice([1, 2, 3, 4, 6]), 'four');
-  assert.deepEqual([state.pending, state.cards.you.four], [null, 0]);
-  for (const id of TYPED) assert.ok(BOXES.some((box) => box.id === id));
-});
-
-test('a box can be picked again instead, and a filled box cannot be picked', () => {
-  let state = choose(withDice([4, 4, 4, 2, 6]), 'three');
-  state = unchoose(state);
-  assert.equal(state.pending, null);
-  state = check(choose(state, 'splash'), 20);
-  assert.equal(state.cards.you.splash, 20);
-  state = { ...state, turn: 'you', dice: [1, 1, 1, 1, 1] };
-  assert.throws(() => choose(state, 'splash'));
-});
-
-test('it is not Old Turtle\'s turn while the player plays, and the player cannot play Old Turtle\'s turn', () => {
+test('the player cannot play Old Turtle\'s turn, nor Old Turtle the player\'s', () => {
   assert.throws(() => turtleStep(start(), sample));
   const theirs = { ...start(), turn: 'turtle' };
   assert.throws(() => roll(theirs, sample, 'you'));
-  assert.throws(() => choose({ ...theirs, dice: [1, 2, 3, 4, 5] }, 'path'));
+  assert.throws(() => choose({ ...theirs, dice: [1, 2, 3, 4, 5] }, 'little'));
 });
 
-test('Old Turtle takes a whole turn and fills exactly one box', () => {
+test('Old Turtle takes a whole turn at once and fills exactly one box', () => {
   const state = turtleTurn({ ...start(), turn: 'turtle' }, sample);
   assert.equal(Object.keys(state.cards.turtle).length, 1);
   assert.equal(state.turn, 'you');
+  assert.equal(state.last.kind, 'fill');
+  assert.equal(state.last.dice.length, 5);
   assert.ok(state.n >= 5 && state.n <= 15);
 });
 
-test('Old Turtle plays sensibly: takes big boxes, keeps pairs, and goes for a path', () => {
+test('Old Turtle plays sensibly: takes big boxes, keeps pairs, and goes for a run', () => {
   assert.deepEqual(plan([6, 6, 6, 6, 6], 2, {}), { box: 'pond' });
-  assert.deepEqual(plan([2, 3, 4, 5, 1], 2, {}), { box: 'path' });
-  assert.deepEqual(plan([3, 3, 1, 6, 2], 2, { path: 20 }), { hold: [true, true, false, false, false] });
+  assert.deepEqual(plan([2, 3, 4, 5, 6], 2, {}), { box: 'big' });
+  assert.deepEqual(plan([2, 2, 6, 6, 6], 2, {}), { box: 'family' });
+  assert.deepEqual(plan([3, 3, 1, 6, 2], 2, { little: 30, big: 40 }), { hold: [true, true, false, false, false] });
   assert.deepEqual(plan([2, 3, 4, 4, 6], 2, {}), { hold: [true, true, true, false, false] });
-  // No rolls left and nothing fits: a 0 goes in the hardest box left.
-  assert.deepEqual(plan([1, 2, 4, 5, 1], 0, { splash: 20, three: 9 }), { box: 'pond' });
+  // No rolls left and nothing fits: a 0 goes in the box it will miss least.
+  const card = fullCard(5, ['n1', 'pond', 'lucky']);
+  assert.deepEqual(plan([2, 3, 4, 6, 6], 0, card), { box: 'lucky' });
+  assert.deepEqual(plan([2, 3, 4, 6, 6], 0, fullCard(5, ['n1', 'pond'])), { box: 'n1' });
 });
 
-test('the game ends when both cards are full, and the bigger total wins', () => {
-  const full = (points) => Object.fromEntries(BOXES.map((box) => [box.id, points]));
-  // The player is one box short; Old Turtle's card is full.
-  const you = { ...full(10) };
-  delete you.splash;
-  let state = withDice([6, 6, 6, 6, 5], { cards: { you, turtle: full(9) } });
-  state = check(choose(state, 'splash'), 29);
-  assert.equal(state.status, 'done');
-  assert.deepEqual(state.result, { you: 79, turtle: 54 });
-  assert.equal(winner(state), 'you');
+test('when both cards are full, the player adds the top and the bottom', () => {
+  const top = { n1: 3, n2: 6, n3: 9, n4: 12, n5: 15, n6: 18 };
+  const you = { ...top, three: 20, four: 0, family: 25, little: 30, big: 0, pond: 0 };
+  let state = withDice([4, 4, 4, 2, 6], { cards: { you, turtle: fullCard(9) } });
+  state = choose(state, 'lucky');
+  assert.equal(state.status, 'adding');
+  assert.deepEqual(sumParts(state), [98, 95]);
   assert.throws(() => roll({ ...state, turn: 'you' }, sample));
-  assert.equal(total({ a: 3, b: 4 }), 7);
+  state = check(state, 193);
+  assert.deepEqual([state.status, state.last.correct, state.misses], ['done', true, 0]);
+  assert.equal(winner(state), 'you');
+});
+
+test('a wrong total is a miss with a hint; the third shows it', () => {
+  let state = { ...start(), status: 'adding', cards: { you: { ...fullCard(0), n6: 18, lucky: 27 }, turtle: fullCard(3) } };
+  assert.deepEqual(sumParts(state), [18, 27]);
+  state = check(state, 44);
+  assert.deepEqual([state.status, state.misses], ['adding', 1]);
+  assert.equal(hintFor([18, 27], 1), 'Not quite. Try 18 + 20 first, then add 7.');
+  assert.equal(hintFor([18, 27], 2), 'Not quite. 18 + 20 = 38. Now add 7.');
+  state = check(check(state, 46), 47);
+  assert.deepEqual([state.status, state.last.shown, state.misses, state.helped], ['done', true, MAX_TRIES, 1]);
+  assert.equal(winner(state), 'you'); // 45 to 39
 });
 
 test('a tie is a tie', () => {
-  const full = Object.fromEntries(BOXES.map((box) => [box.id, 5]));
-  const turtle = { ...full };
-  delete turtle.pond;
-  const state = turtleStep({ ...start(), turn: 'turtle', dice: [1, 2, 4, 5, 1], rollsLeft: 0, cards: { you: { ...full, pond: 0 }, turtle } }, sample);
-  assert.equal(state.status, 'done');
+  const state = { ...start(), status: 'done', cards: { you: fullCard(4), turtle: fullCard(4) } };
   assert.equal(winner(state), null);
 });
 
@@ -175,6 +159,7 @@ test('the whole game is plain data, so it can be saved and picked up', () => {
 });
 
 test('verify turns away a game with the wrong boxes or no seed', () => {
-  assert.equal(verify({ ...sample, boxes: ['splash'] }).ok, false);
+  assert.equal(verify({ ...sample, boxes: ['lucky'] }).ok, false);
   assert.equal(verify({ ...sample, seed: 'x' }).ok, false);
+  assert.equal(TOP.length + 7, BOXES.length);
 });

@@ -1,24 +1,27 @@
 // frog-dice.js: a dice game against Old Turtle, one game a day.
 //
-// The player and Old Turtle take 6 turns each (about 2 to 3 minutes). A turn: roll 5
-// dice, tap dice to keep them, and roll the rest again (3 rolls in all).
-// Then pick one empty box on the score card and fill it in:
-//   Big Splash    any dice: add all 5
-//   Three Frogs   3 the same: 3 × that number
-//   Four Frogs    4 the same: 4 × that number
-//   Frog Family   3 the same and 2 the same: add all 5
-//   Hop Path      4 in a row (like 2 3 4 5): 20 points
-//   Whole Pond    all 5 the same: 50 points
+// The player and Old Turtle take 13 turns each. A turn: roll 5 dice, tap
+// dice to keep them, and roll the rest again (3 rolls in all). Then pick
+// one empty box on the score card. The app works out the points:
+//   Top:    Ones to Sixes    add up just that number (three 4s in Fours = 12)
+//           Bonus            35 more when the top boxes come to 63 or more
+//   Bottom: Three Frogs      3 the same: add all 5 dice
+//           Four Frogs       4 the same: add all 5 dice
+//           Frog Family      3 the same and 2 the same: 25
+//           Little Hop       4 in a row (like 2 3 4 5): 30
+//           Big Hop          5 in a row: 40
+//           Whole Pond       all 5 the same: 50
+//           Lucky Lily       any dice: add all 5
 // Dice that don't fit a box give it 0; filling it anyway is a choice.
 //
-// The math is the player's: for the first four boxes the player types the
-// points on the number pad. A wrong total gets a hint ("Count by 4s"), and
-// the third miss shows it. Wrong totals are the misses that rate the day;
-// who wins never counts.
+// Old Turtle's turns are instant: it plays its whole turn as soon as the
+// player fills a box, and the screen shows its dice and what it scored.
+// It plays sensibly, with a little luck: now and then it stops early.
 //
-// The game ends when both cards are full; the bigger total wins (or it's a
-// tie). Old Turtle plays sensibly, with a little luck: now and then it stops
-// early instead of rolling again.
+// At the end, the app adds up the top and the bottom of the card, and the
+// player adds those two numbers for the total. A wrong total gets a hint,
+// and the third shows it. Those wrong totals are the misses that rate the
+// day; who wins never counts.
 //
 // Every die comes from the day's seed and how many dice have been rolled so
 // far (`dieAt`), so a reload picks up with the same dice, and the whole game
@@ -30,20 +33,30 @@ import { make, button, shape, liveMessage, wiggle, numberPad } from '../ui.js';
 export const DICE = 5;
 export const ROLLS = 3; // rolls in a turn
 export const MAX_TRIES = 3; // the third wrong total shows the answer
+export const BONUS = 35; // added when the top boxes come to BONUS_AT or more
+export const BONUS_AT = 63;
 export const TURTLE = 'Old Turtle';
 
-export const BOXES = [
-  { id: 'splash', name: 'Big Splash', rule: 'Add all 5 dice' },
-  { id: 'three', name: 'Three Frogs', rule: '3 the same, times 3' },
-  { id: 'four', name: 'Four Frogs', rule: '4 the same, times 4' },
-  { id: 'family', name: 'Frog Family', rule: '3 same + 2 same: add' },
-  { id: 'path', name: 'Hop Path', rule: '4 in a row: 20' },
-  { id: 'pond', name: 'Whole Pond', rule: 'All 5 the same: 50' },
+export const TOP = [
+  { id: 'n1', name: 'Ones', rule: 'add the 1s' },
+  { id: 'n2', name: 'Twos', rule: 'add the 2s' },
+  { id: 'n3', name: 'Threes', rule: 'add the 3s' },
+  { id: 'n4', name: 'Fours', rule: 'add the 4s' },
+  { id: 'n5', name: 'Fives', rule: 'add the 5s' },
+  { id: 'n6', name: 'Sixes', rule: 'add the 6s' },
 ];
+export const BOTTOM = [
+  { id: 'three', name: 'Three Frogs', rule: '3 same: add all' },
+  { id: 'four', name: 'Four Frogs', rule: '4 same: add all' },
+  { id: 'family', name: 'Frog Family', rule: '3 + 2 same: 25' },
+  { id: 'little', name: 'Little Hop', rule: '4 in a row: 30' },
+  { id: 'big', name: 'Big Hop', rule: '5 in a row: 40' },
+  { id: 'pond', name: 'Whole Pond', rule: '5 same: 50' },
+  { id: 'lucky', name: 'Lucky Lily', rule: 'any: add all' },
+];
+export const BOXES = [...TOP, ...BOTTOM];
 const IDS = BOXES.map((box) => box.id);
 const nameOf = (id) => BOXES.find((box) => box.id === id).name;
-/** The boxes whose points the player types in. (Hop Path and Whole Pond are fixed points.) */
-export const TYPED = ['splash', 'three', 'four', 'family'];
 
 // ---------- Dice and points ----------
 
@@ -86,21 +99,34 @@ export function longestRun(dice) {
 
 /** The points `dice` give box `id`. */
 export function scoreFor(id, dice) {
-  const { face, count } = mostOf(dice);
+  const { count } = mostOf(dice);
   const counts = countsOf(dice).filter(Boolean).sort();
+  const run = longestRun(dice).length;
+  if (/^n[1-6]$/.test(id)) {
+    const face = Number(id[1]);
+    return face * countsOf(dice)[face];
+  }
   switch (id) {
-    case 'splash': return sum(dice);
-    case 'three': return count >= 3 ? 3 * face : 0;
-    case 'four': return count >= 4 ? 4 * face : 0;
-    case 'family': return count === 5 || (counts.length === 2 && counts[0] === 2) ? sum(dice) : 0;
-    case 'path': return longestRun(dice).length >= 4 ? 20 : 0;
+    case 'three': return count >= 3 ? sum(dice) : 0;
+    case 'four': return count >= 4 ? sum(dice) : 0;
+    case 'family': return counts.length === 2 && counts[0] === 2 ? 25 : 0;
+    case 'little': return run >= 4 ? 30 : 0;
+    case 'big': return run === 5 ? 40 : 0;
     case 'pond': return count === 5 ? 50 : 0;
+    case 'lucky': return sum(dice);
     default: throw new Error(`There is no box called ${id}.`);
   }
 }
 
-/** A card's total points. */
-export const total = (card) => Object.values(card).reduce((a, b) => a + b, 0);
+/** A card's totals: { top (with any bonus), bonus, bottom, total }. */
+export function totalsOf(card) {
+  const add = (boxes) => boxes.reduce((total, box) => total + (card[box.id] || 0), 0);
+  const raw = add(TOP);
+  const bonus = raw >= BONUS_AT ? BONUS : 0;
+  const top = raw + bonus;
+  const bottom = add(BOTTOM);
+  return { raw, bonus, top, bottom, total: top + bottom };
+}
 const isFull = (card) => IDS.every((id) => id in card);
 
 // ---------- The game ----------
@@ -118,15 +144,14 @@ export function generate(seed) {
  *   held       which dice are kept
  *   rollsLeft  rolls left this turn
  *   n          how many dice have been rolled today (where the next comes from)
- *   pending    the box the player is typing points for, or null
- *   tries      wrong totals for that box so far
- *   status     'playing', or 'done' when both cards are full
- *   result     at the end, the totals: { you, turtle }
+ *   status     'playing'; 'adding' when both cards are full and the player
+ *              adds up the total; 'done' once that is added
+ *   tries      wrong totals so far
  */
 export function start() {
   return {
     cards: { you: {}, turtle: {} }, turn: 'you', dice: null, held: Array(DICE).fill(false), rollsLeft: ROLLS, n: 0,
-    pending: null, tries: 0, misses: 0, helped: 0, status: 'playing', result: null, last: null,
+    tries: 0, misses: 0, helped: 0, status: 'playing', last: null,
   };
 }
 
@@ -139,7 +164,6 @@ function mustPlay(state, who) {
 export function roll(state, puzzle, who = state.turn) {
   mustPlay(state, who);
   if (state.rollsLeft <= 0) throw new Error('No rolls are left this turn.');
-  if (state.pending) throw new Error('Finish the box first.');
   let n = state.n;
   const first = state.dice === null;
   const dice = Array.from({ length: DICE }, (_, i) => (!first && state.held[i] ? state.dice[i] : dieAt(puzzle.seed, n++)));
@@ -149,71 +173,65 @@ export function roll(state, puzzle, who = state.turn) {
 /** Keep die `i`, or let it go. */
 export function toggleHold(state, i) {
   mustPlay(state, 'you');
-  if (!state.dice || state.pending || state.rollsLeft <= 0) return state;
+  if (!state.dice || state.rollsLeft <= 0) return state;
   const held = state.held.map((keep, j) => (j === i ? !keep : keep));
   return { ...state, held, last: { kind: 'hold', who: 'you' } };
 }
 
 /** Put the dice's points in box `id` for `who`, and hand the dice over. */
 function fill(state, who, id) {
+  if (!state.dice) throw new Error('Roll first.');
+  if (id in state.cards[who]) throw new Error(`${nameOf(id)} is already filled.`);
   const points = scoreFor(id, state.dice);
   const cards = { ...state.cards, [who]: { ...state.cards[who], [id]: points } };
-  let next = {
+  const done = isFull(cards.you) && isFull(cards.turtle);
+  return {
     ...state, cards, turn: who === 'you' ? 'turtle' : 'you', dice: null, held: Array(DICE).fill(false),
-    rollsLeft: ROLLS, pending: null, tries: 0, last: { kind: 'fill', who, box: id, points },
+    rollsLeft: ROLLS, status: done ? 'adding' : 'playing', last: { kind: 'fill', who, box: id, points, dice: state.dice },
   };
-  if (isFull(cards.you) && isFull(cards.turtle)) {
-    next = { ...next, status: 'done', result: { you: total(cards.you), turtle: total(cards.turtle) } };
-  }
-  return next;
 }
 
-/** Who won, once the game is over: 'you', 'turtle', or null (a tie). */
-export function winner(state) {
-  const { you, turtle } = state.result;
-  return you > turtle ? 'you' : turtle > you ? 'turtle' : null;
-}
-
-/**
- * The player picks box `id`. Hop Path, Whole Pond, and any box the dice
- * give 0 are filled at once; the others wait for the player to type the points.
- */
+/** The player fills box `id` with the dice's points. */
 export function choose(state, id) {
   mustPlay(state, 'you');
-  if (!state.dice) throw new Error('Roll first.');
-  if (id in state.cards.you) throw new Error(`${nameOf(id)} is already filled.`);
-  if (TYPED.includes(id) && scoreFor(id, state.dice) > 0) return { ...state, pending: id, tries: 0, last: { kind: 'choose', who: 'you', box: id } };
   return fill(state, 'you', id);
 }
 
-/** Pick a different box instead of the one being typed. */
-export function unchoose(state) {
-  return { ...state, pending: null, tries: 0, last: null };
-}
+/** The two numbers the player adds at the end: the top and the bottom of their card. */
+export const sumParts = (state) => {
+  const { top, bottom } = totalsOf(state.cards.you);
+  return [top, bottom];
+};
 
 /**
- * Judge the points the player typed for the chosen box. Right fills it in;
- * a miss stays, unless it is the third, which shows the points and fills
- * it in. state.last is { kind: 'answer', correct, shown, box, points }.
+ * Judge the total the player typed at the end. Right ends the game; a miss
+ * stays, unless it is the third, which shows the total and ends the game.
+ * state.last is { kind: 'answer', correct, shown, total }.
  */
 export function check(state, answer) {
-  mustPlay(state, 'you');
-  if (!state.pending) throw new Error('Pick a box first.');
-  const id = state.pending;
-  const points = scoreFor(id, state.dice);
-  const correct = answer === points;
+  if (state.status !== 'adding') throw new Error('The cards are not full yet.');
+  const total = totalsOf(state.cards.you).total;
+  const correct = answer === total;
   const tries = correct ? state.tries : state.tries + 1;
-  const misses = state.misses + (correct ? 0 : 1);
   const shown = !correct && tries >= MAX_TRIES;
-  if (!correct && !shown) return { ...state, tries, misses, last: { kind: 'answer', correct, shown, box: id, points } };
-  const next = fill({ ...state, misses, helped: state.helped + (shown ? 1 : 0) }, 'you', id);
-  return { ...next, last: { ...next.last, kind: 'answer', correct, shown } };
+  const last = { kind: 'answer', correct, shown, total };
+  return {
+    ...state, tries, misses: state.misses + (correct ? 0 : 1), helped: state.helped + (shown ? 1 : 0),
+    status: correct || shown ? 'done' : 'adding', last,
+  };
+}
+
+/** Who won, once the cards are full: 'you', 'turtle', or null (a tie). */
+export function winner(state) {
+  const you = totalsOf(state.cards.you).total;
+  const turtle = totalsOf(state.cards.turtle).total;
+  return you > turtle ? 'you' : turtle > you ? 'turtle' : null;
 }
 
 // ---------- Old Turtle ----------
 
-// When no box is worth points, Old Turtle gives a 0 to the hardest box left.
-const GIVE_UP_ORDER = ['pond', 'four', 'path', 'family', 'three', 'splash'];
+// When no box is worth points, Old Turtle gives a 0 to the box it will miss least.
+const GIVE_UP_ORDER = ['n1', 'pond', 'big', 'n2', 'four', 'little', 'family', 'n3', 'three', 'n4', 'n5', 'n6', 'lucky'];
 
 /**
  * What a sensible player does now with `dice`, `rollsLeft` rolls left, and
@@ -224,25 +242,35 @@ export function plan(dice, rollsLeft, card, luck = 1) {
   const empty = IDS.filter((id) => !(id in card));
   const points = (id) => scoreFor(id, dice);
   const { face, count } = mostOf(dice);
-  const great = {
-    pond: points('pond') > 0, path: points('path') > 0, family: points('family') > 0, four: points('four') > 0,
-    three: points('three') > 0 && face >= 4, splash: sum(dice) >= 24,
-  };
-  const take = ['pond', 'path', 'family', 'four', 'three', 'splash'].find((id) => empty.includes(id) && great[id]);
-  if (take) return { box: take };
-  const best = () => {
-    const top = Math.max(...empty.map(points));
-    return top > 0 ? empty.find((id) => points(id) === top) : GIVE_UP_ORDER.find((id) => empty.includes(id));
-  };
-  if (rollsLeft <= 0) return { box: best() };
-  if (luck < 0.2 && empty.some((id) => points(id) > 0)) return { box: best() }; // stops early, just for luck
   const run = longestRun(dice);
+  // How good a box is now: its points, plus a little for top boxes with 3 or
+  // more (they help toward the bonus), less for Lucky Lily (a spare for later).
+  const worth = (id) => {
+    if (/^n/.test(id)) return points(id) + (countsOf(dice)[Number(id[1])] >= 3 ? 10 : 0);
+    if (id === 'lucky') return points(id) - 12;
+    return points(id);
+  };
+  const best = () => {
+    const top = Math.max(...empty.map(worth));
+    const pick = empty.find((id) => worth(id) === top);
+    return points(pick) > 0 ? pick : GIVE_UP_ORDER.find((id) => empty.includes(id) && points(id) === 0) || pick;
+  };
+  // Big wins are taken at once.
+  const take = ['pond', 'big', 'family'].find((id) => empty.includes(id) && points(id) > 0)
+    || (empty.includes('little') && points('little') > 0 && (!empty.includes('big') || rollsLeft === 0) ? 'little' : null)
+    || (count >= 4 && empty.includes(`n${face}`) && face >= 3 ? `n${face}` : null);
+  if (take) return { box: take };
+  if (rollsLeft <= 0) return { box: best() };
+  if (luck < 0.35 && empty.some((id) => worth(id) >= 10)) return { box: best() }; // stops early, just for luck
   let hold;
-  if (empty.includes('path') && count <= 2 && run.length >= 3) {
+  const wantsRun = (empty.includes('little') || empty.includes('big')) && count <= 2 && run.length >= 3;
+  if (wantsRun) {
     const keep = new Set(run);
     hold = dice.map((die) => keep.delete(die)); // one of each number in the run
+  } else if (count >= 2) {
+    hold = dice.map((die) => die === face);
   } else {
-    hold = dice.map((die) => count >= 2 && die === face);
+    hold = dice.map((die) => die >= 5 && die === Math.max(...dice)); // keep a high die
   }
   if (hold.every(Boolean)) return { box: best() };
   return { hold };
@@ -250,20 +278,18 @@ export function plan(dice, rollsLeft, card, luck = 1) {
 
 /**
  * One step of Old Turtle's turn: roll, keep some and roll again, or fill a
- * box. state.last says which: { kind: 'roll' }, { kind: 'reroll', kept }, or
- * { kind: 'fill', box, points }.
+ * box. state.last says which: { kind: 'roll' }, { kind: 'reroll' }, or
+ * { kind: 'fill', box, points, dice }.
  */
 export function turtleStep(state, puzzle) {
   mustPlay(state, 'turtle');
   if (!state.dice) return roll(state, puzzle, 'turtle');
   const move = plan(state.dice, state.rollsLeft, state.cards.turtle, luckAt(puzzle.seed, state.n));
   if (move.box) return fill(state, 'turtle', move.box);
-  const kept = state.dice.filter((_, i) => move.hold[i]);
-  const next = roll({ ...state, held: move.hold }, puzzle, 'turtle');
-  return { ...next, last: { kind: 'reroll', who: 'turtle', kept } };
+  return { ...roll({ ...state, held: move.hold }, puzzle, 'turtle'), last: { kind: 'reroll', who: 'turtle' } };
 }
 
-/** A whole turn for Old Turtle, step by step to the end. */
+/** Old Turtle's whole turn, at once. state.last is its fill. */
 export function turtleTurn(state, puzzle) {
   let next = state;
   for (let step = 0; next.turn === 'turtle' && next.status === 'playing' && step < 10; step++) next = turtleStep(next, puzzle);
@@ -271,21 +297,20 @@ export function turtleTurn(state, puzzle) {
 }
 
 /**
- * Play a whole game with both sides using `plan` and typing every total
+ * Play a whole game with both sides using `plan`, then add the total
  * right. The tests and verify use it to see that a game always ends.
  */
 export function playGame(puzzle) {
   let state = start();
   for (let step = 0; state.status === 'playing' && step < 1000; step++) {
-    if (state.turn === 'turtle') state = turtleStep(state, puzzle);
+    if (state.turn === 'turtle') state = turtleTurn(state, puzzle);
     else if (!state.dice) state = roll(state, puzzle);
-    else if (state.pending) state = check(state, scoreFor(state.pending, state.dice));
     else {
       const move = plan(state.dice, state.rollsLeft, state.cards.you);
-      if (move.box) state = choose(state, move.box);
-      else state = roll({ ...state, held: move.hold }, puzzle);
+      state = move.box ? choose(state, move.box) : roll({ ...state, held: move.hold }, puzzle);
     }
   }
+  if (state.status === 'adding') state = check(state, totalsOf(state.cards.you).total);
   return state;
 }
 
@@ -293,50 +318,26 @@ export function playGame(puzzle) {
 export function verify(puzzle) {
   const problems = [];
   if (!Number.isInteger(puzzle.seed)) problems.push('the seed is not a whole number');
-  if (JSON.stringify(puzzle.boxes) !== JSON.stringify(IDS)) problems.push('the boxes are not the 6 boxes');
-  for (let n = 0; n < 200; n++) {
+  if (JSON.stringify(puzzle.boxes) !== JSON.stringify(IDS)) problems.push('the boxes are not the 13 boxes');
+  for (let n = 0; n < 200 && !problems.length; n++) {
     const die = dieAt(puzzle.seed, n);
-    if (!(die >= 1 && die <= 6 && Number.isInteger(die))) { problems.push(`die ${n} is ${die}`); break; }
+    if (!(die >= 1 && die <= 6 && Number.isInteger(die))) problems.push(`die ${n} is ${die}`);
   }
   if (!problems.length) {
     const end = playGame(puzzle);
     if (end.status !== 'done') problems.push('a game did not end');
-    else if (end.result.you !== total(end.cards.you) || end.result.turtle !== total(end.cards.turtle)) problems.push('the totals are wrong');
+    if (!isFull(end.cards.you) || !isFull(end.cards.turtle)) problems.push('a card is not full at the end');
   }
   return { ok: problems.length === 0, problems };
 }
 
-// ---------- Hints ----------
-
-/** The dice joined for adding: "5 + 3 + 6 + 2 + 2". */
-const sumLine = (dice) => dice.join(' + ');
-
-/** Counting on, one die at a time: "5, 8, 14, 16, 18". */
-const countOn = (dice) => dice.map((_, i) => sum(dice.slice(0, i + 1))).join(', ');
-
-/** Counting by the number the dice have 3 or 4 of: "4, 8, 12". */
-const countBy = (face, times) => Array.from({ length: times }, (_, i) => face * (i + 1)).join(', ');
-
-/** The question above the number pad for box `id`. */
-export function questionFor(id, dice) {
-  const { face } = mostOf(dice);
-  if (id === 'three') return `Three ${face}s: 3 × ${face} = ?`;
-  if (id === 'four') return `Four ${face}s: 4 × ${face} = ?`;
-  return `${sumLine(dice)} = ?`;
-}
-
-/** A hint after a wrong total (`tries` wrong so far), or, once shown, the way to the answer. */
-export function hintFor(id, dice, tries) {
-  const { face } = mostOf(dice);
-  const times = id === 'three' ? 3 : id === 'four' ? 4 : 0;
-  if (times) {
-    if (tries === 1) return `Not quite. Count by ${face}s, ${times} times.`;
-    if (tries === 2) return `Not quite. Count by ${face}s: ${countBy(face, times - 1)}, …`;
-    return `It's ${times * face}: ${countBy(face, times)}.`;
-  }
-  if (tries === 1) return 'Not quite. Add them again, one die at a time.';
-  if (tries === 2) return `Not quite. Count on: ${countOn(dice.slice(0, 3))}, …`;
-  return `It's ${sum(dice)}: ${countOn(dice)}.`;
+/** A hint after a wrong total (`tries` wrong so far), or, once shown, the total. */
+export function hintFor([top, bottom], tries) {
+  const total = top + bottom;
+  const tens = Math.floor(bottom / 10) * 10;
+  if (tries === 1) return `Not quite. Try ${top} + ${tens} first, then add ${bottom - tens}.`;
+  if (tries === 2) return `Not quite. ${top} + ${tens} = ${top + tens}. Now add ${bottom - tens}.`;
+  return `It's ${total}: ${top} + ${tens} = ${top + tens}, and ${bottom - tens} more is ${total}.`;
 }
 
 // ---------- The screen ----------
@@ -347,8 +348,6 @@ const PIPS = {
   5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]],
 };
 const WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
-const CHEERS = ['✓ Great adding!', '✓ Yes!', '✓ You got it!', '✓ Nice math!'];
-const STEP_MS = 900; // how long each of Old Turtle's moves stays on screen
 
 /** A die's face as a drawing: its dots. */
 function dieArt(value) {
@@ -360,7 +359,7 @@ function dieArt(value) {
 /**
  * Draw the game inside `container`. Calls onDone({ status, misses, helped })
  * once, when "All done" is pressed after the game: misses is the wrong
- * totals typed; helped is the totals that were shown.
+ * totals typed at the end; helped is 1 if the total was shown.
  */
 export function render(container, puzzle, onDone, session = {}) {
   let state = start();
@@ -371,12 +370,7 @@ export function render(container, puzzle, onDone, session = {}) {
     state = { ...state, ...saved, last: null };
   }
   const keep = () => session.save?.({ ...state, last: null });
-  // A new draw of this screen (opening it again) stops the old one's turtle.
-  const run = String(Math.random());
-  container.dataset.fdRun = run;
-  const live = () => container.dataset.fdRun === run;
-  let timer = null;
-  let ghost = null; // the dice of the turn just finished
+  let ghost = null; // the dice of the turn just finished, shown faded
   let askZero = null; // a box tapped once that the dice would give 0
   let finished = false; // "All done" was pressed
 
@@ -385,57 +379,62 @@ export function render(container, puzzle, onDone, session = {}) {
   const diceRow = make('div', 'fd-dice');
   const dieButtons = Array.from({ length: DICE }, (_, i) => diceRow.appendChild(button('fd-die', '', () => tapDie(i))));
   const message = liveMessage('fd-message', '');
-  const controls = make('div', 'fd-controls');
   const rollButton = button('button fd-roll', 'Roll', tapRoll);
-  const hurryButton = button('button fd-hurry', `Hurry up, ${TURTLE}! ⏩`, hurry);
-  const nextButton = button('button next-button fd-next', 'All done ✓', tapDone);
-  controls.append(rollButton, hurryButton, nextButton);
+  const doneButton = button('button next-button fd-next', 'All done ✓', tapDone);
 
-  const typing = make('div', 'fd-typing');
+  // Adding the total at the end.
+  const adding = make('div', 'fd-adding');
   const question = make('p', 'fd-question');
-  const entryRow = make('div', 'fd-entry-row');
   const entry = make('p', 'fd-entry');
-  const otherButton = button('fd-other', '← Other box', () => { state = unchoose(state); keep(); draw('Pick a box.'); });
-  entryRow.append(entry, otherButton);
   const pad = numberPad(container, {
-    maxDigits: 2,
-    canType: () => Boolean(state.pending),
+    maxDigits: 3,
+    canType: () => state.status === 'adding',
     onType() { drawEntry(); },
     onCheck: submit,
   }, 'fd-pad');
-  typing.append(question, entryRow, pad.node);
+  adding.append(question, entry, pad.node);
 
+  // The score card: the top boxes on the left, the bottom boxes on the right.
   const card = make('div', 'fd-card');
-  const boxButtons = Object.fromEntries(BOXES.map((box) => {
-    const node = button('fd-box', '', () => tapBox(box.id));
-    node.dataset.box = box.id;
-    card.append(node);
-    return [box.id, node];
-  }));
-  const totals = make('p', 'fd-totals');
-  container.append(diceRow, message, controls, typing, card, totals);
+  const boxButtons = {};
+  const column = (boxes, extra) => {
+    const node = make('div', 'fd-column');
+    const head = make('div', 'fd-head');
+    head.append(make('span', '', ''), make('span', '', 'You'), make('span', '', '🐢'));
+    node.append(head);
+    for (const box of boxes) {
+      const row = button('fd-box', '', () => tapBox(box.id));
+      row.dataset.box = box.id;
+      boxButtons[box.id] = row;
+      node.append(row);
+    }
+    if (extra) node.append(extra);
+    return node;
+  };
+  const bonusRow = make('div', 'fd-box fd-bonus');
+  card.append(column(TOP, bonusRow), column(BOTTOM));
+  container.append(diceRow, message, rollButton, doneButton, adding, card);
 
   const drawEntry = () => { entry.textContent = pad.typed || '?'; };
 
   function tapRoll() {
-    if (state.turn !== 'you' || state.status !== 'playing' || state.pending || state.rollsLeft <= 0) return;
+    if (state.turn !== 'you' || state.status !== 'playing' || state.rollsLeft <= 0) return;
     state = roll(state, puzzle);
     askZero = null;
     ghost = null;
     keep();
-    const left = state.rollsLeft;
-    draw(left ? 'Tap dice to keep them, then roll again. Or pick a box.' : 'No rolls left. Pick a box.');
+    draw(state.rollsLeft ? 'Tap dice to keep them, then roll again. Or pick a box.' : 'No rolls left. Pick a box.');
   }
 
   function tapDie(i) {
-    if (state.turn !== 'you' || !state.dice || state.pending || state.rollsLeft <= 0) return;
+    if (state.turn !== 'you' || state.status !== 'playing' || !state.dice || state.rollsLeft <= 0) return;
     state = toggleHold(state, i);
     keep();
     draw(state.held.some(Boolean) ? 'Kept dice stay on their lily pads. Roll the rest!' : 'Tap dice to keep them.');
   }
 
   function tapBox(id) {
-    if (state.turn !== 'you' || !state.dice || state.pending || state.status !== 'playing' || id in state.cards.you) return;
+    if (state.turn !== 'you' || state.status !== 'playing' || !state.dice || id in state.cards.you) return;
     const points = scoreFor(id, state.dice);
     if (points === 0 && askZero !== id) {
       askZero = id;
@@ -443,84 +442,51 @@ export function render(container, puzzle, onDone, session = {}) {
       return;
     }
     askZero = null;
-    const dice = state.dice;
+    ghost = state.dice;
     state = choose(state, id);
+    const mine = `You got ${points} in ${nameOf(id)}.`;
+    if (state.status !== 'playing') return endOfCards(mine);
+    // Old Turtle's turn, all at once.
+    state = turtleTurn(state, puzzle);
     keep();
-    if (state.pending) {
-      pad.set('');
-      draw(`How many points for ${nameOf(id)}?`);
-    } else {
-      afterFill(points ? `${nameOf(id)}! That's ${points} points.` : `${nameOf(id)} gets 0. That keeps your other boxes free.`, dice);
-    }
+    const { last } = state;
+    ghost = last.dice;
+    const theirs = `🐢 got ${last.points} in ${nameOf(last.box)}.`;
+    if (state.status !== 'playing') return endOfCards(`${mine} ${theirs}`);
+    draw(`${mine} ${theirs}`);
+  }
+
+  /** Both cards are full: the player adds up the total. */
+  function endOfCards(text) {
+    keep();
+    pad.set('');
+    draw(`${text} Now add up your card!`);
   }
 
   function submit() {
-    if (!state.pending) return;
-    if (pad.typed === '') return draw('Type the points, then press Check.');
-    const id = state.pending;
-    const dice = state.dice;
+    if (state.status !== 'adding') return;
+    if (pad.typed === '') return draw('Type your total, then press Check.');
     state = check(state, Number(pad.typed));
     pad.set('');
-    const { correct, shown, points } = state.last;
-    if (!correct && !shown) {
-      keep();
-      draw(hintFor(id, dice, state.tries));
+    keep();
+    const parts = sumParts(state);
+    if (state.status === 'adding') {
+      draw(hintFor(parts, state.tries));
       wiggle(entry);
       return;
     }
-    afterFill(correct ? `${CHEERS[state.n % CHEERS.length]} ${nameOf(id)}: ${points} points.` : `${hintFor(id, dice, MAX_TRIES)} ${nameOf(id)} gets ${points}.`, dice);
+    const lead = state.last.correct ? `✓ Yes! Your total is ${state.last.total}.` : hintFor(parts, MAX_TRIES);
+    draw(`${lead} ${result()}`);
   }
 
-  /** The player filled a box: Old Turtle's turn comes next (or the game is over). */
-  function afterFill(text, dice) {
-    ghost = dice;
-    keep();
-    if (state.status === 'done') return showGameOver(text);
-    draw(`${text} Now it's ${TURTLE}'s turn.`);
-    timer = setTimeout(turtleGo, STEP_MS + 300);
-  }
-
-  function turtleGo() {
-    timer = null;
-    if (!live() || state.turn !== 'turtle' || state.status !== 'playing') return;
-    const before = state.dice;
-    state = turtleStep(state, puzzle);
-    keep();
-    const { last } = state;
-    if (last.kind === 'fill') {
-      ghost = before; // Old Turtle's dice stay on screen, faded, until the player rolls
-      const said = last.points ? `${TURTLE} fills ${nameOf(last.box)}: ${last.points} points.` : `${TURTLE} gives ${nameOf(last.box)} a 0.`;
-      if (state.status === 'done') return showGameOver(said);
-      draw(`${said} Your turn! Tap Roll.`);
-      return;
-    }
-    draw(last.kind === 'roll' ? `${TURTLE} rolls.` : last.kept.length ? `${TURTLE} keeps ${keptWords(last.kept)} and rolls again.` : `${TURTLE} rolls them all again.`);
-    timer = setTimeout(turtleGo, STEP_MS);
-  }
-
-  /** Finish Old Turtle's turn at once. */
-  function hurry() {
-    if (state.turn !== 'turtle' || state.status !== 'playing') return;
-    clearTimeout(timer);
-    timer = null;
-    for (let step = 0; state.turn === 'turtle' && state.status === 'playing' && step < 10; step++) {
-      ghost = state.dice;
-      state = turtleStep(state, puzzle);
-    }
-    keep();
-    const { last } = state;
-    const said = last.points ? `${TURTLE} filled ${nameOf(last.box)}: ${last.points} points.` : `${TURTLE} gave ${nameOf(last.box)} a 0.`;
-    if (state.status === 'done') return showGameOver(said);
-    draw(`${said} Your turn! Tap Roll.`);
-  }
-
-  function showGameOver(text) {
-    const { you, turtle } = state.result;
+  /** Who won, in words. */
+  function result() {
+    const you = totalsOf(state.cards.you).total;
+    const turtle = totalsOf(state.cards.turtle).total;
     const champ = winner(state);
-    const end = champ === 'you' ? `You win, ${you} to ${turtle}! 🎉`
-      : champ === 'turtle' ? `${TURTLE} wins this time, ${turtle} to ${you}. Great adding!`
+    return champ === 'you' ? `You win, ${you} to ${turtle}! 🎉`
+      : champ === 'turtle' ? `${TURTLE} wins this time, ${turtle} to ${you}. Good game!`
         : `It's a tie, ${you} to ${turtle}!`;
-    draw(`${text} ${end}`.trim());
   }
 
   function tapDone() {
@@ -533,22 +499,14 @@ export function render(container, puzzle, onDone, session = {}) {
     onDone({ status: 'won', misses: state.misses, helped: state.helped });
   }
 
-  const keptWords = (dice) => {
-    const { face, count } = mostOf(dice);
-    if (count === dice.length && count > 1) return `the ${face}s`;
-    return dice.length === 1 ? `the ${dice[0]}` : `the ${dice.slice(0, -1).join(', ')} and ${dice.at(-1)}`;
-  };
-
   /** Draw everything from the state, with `text` in the message line. */
   function draw(text) {
     const playing = state.status === 'playing';
     const you = state.turn === 'you' && playing;
-    const turtle = state.turn === 'turtle' && playing;
     message.textContent = text;
-    container.classList.toggle('fd-turtle-turn', turtle);
 
-    // The dice: blank before the first roll; kept ones sit on a lily pad.
-    // Between turns, the last dice stay, faded, so the player can see what Old Turtle rolled.
+    // The dice: blank before the first roll; the last turn's dice stay, faded,
+    // until the player rolls; kept ones sit on a lily pad.
     const faded = !state.dice && ghost;
     dieButtons.forEach((node, i) => {
       const value = state.dice ? state.dice[i] : 0;
@@ -558,54 +516,62 @@ export function render(container, puzzle, onDone, session = {}) {
       node.className = 'fd-die' + (value ? '' : faded ? ' fd-die-faded' : ' fd-die-blank') + (held ? ' fd-held' : '');
       node.setAttribute('aria-label', value ? `Die ${i + 1}: ${WORDS[value]}${held ? ', kept' : ''}` : `Die ${i + 1}: not rolled yet`);
       node.setAttribute('aria-pressed', String(held));
-      node.disabled = !you || !state.dice || Boolean(state.pending) || state.rollsLeft <= 0;
+      node.disabled = !you || !state.dice || state.rollsLeft <= 0;
     });
 
-    // The buttons under the message.
-    const typingNow = you && Boolean(state.pending);
-    rollButton.hidden = !you || typingNow;
+    rollButton.hidden = !playing;
     rollButton.disabled = state.rollsLeft <= 0;
     rollButton.textContent = state.dice === null ? 'Roll' : state.rollsLeft > 0 ? `Roll again (${state.rollsLeft} left)` : 'No rolls left';
-    hurryButton.hidden = !turtle;
-    nextButton.hidden = playing;
-    nextButton.textContent = finished ? '← Back to puzzles' : 'All done ✓';
-    controls.hidden = typingNow;
+    doneButton.hidden = state.status !== 'done';
+    doneButton.textContent = finished ? '← Back to puzzles' : 'All done ✓';
 
-    typing.hidden = !typingNow;
-    if (typingNow) {
-      question.textContent = questionFor(state.pending, state.dice);
+    // At the end, the number pad takes the card's place until the total is added.
+    const addingNow = state.status === 'adding';
+    adding.hidden = !addingNow;
+    card.hidden = addingNow;
+    if (addingNow) {
+      const [top, bottom] = sumParts(state);
+      question.textContent = `Top ${top} + bottom ${bottom} = ?`;
       drawEntry();
     }
 
-    // The score card: both players' points in each box.
-    card.hidden = typingNow;
+    // The score card: both players' points in each box. An open box shows
+    // what the dice would give it, so the player can compare.
     for (const box of BOXES) {
       const node = boxButtons[box.id];
       const mine = state.cards.you[box.id];
       const theirs = state.cards.turtle[box.id];
       const open = mine === undefined;
-      node.replaceChildren(
-        make('span', 'fd-box-name', box.name),
-        make('span', 'fd-box-rule', box.rule),
-        make('span', 'fd-box-scores', ''),
-      );
-      const scores = node.lastChild;
-      scores.append(make('b', 'fd-you', open ? 'You –' : `You ${mine}`), make('span', 'fd-them', `🐢 ${theirs ?? '–'}`));
-      const canPick = you && Boolean(state.dice) && !state.pending && open;
-      node.className = 'fd-box' + (open ? '' : ' fd-box-filled') + (canPick ? ' fd-box-open' : '') + (askZero === box.id ? ' fd-box-ask' : '');
+      const canPick = you && Boolean(state.dice) && open;
+      const could = canPick ? scoreFor(box.id, state.dice) : null;
+      const label = make('span', 'fd-box-label');
+      label.append(make('span', 'fd-box-name', box.name), make('span', 'fd-box-rule', box.rule));
+      node.replaceChildren(label, make('b', 'fd-you', open ? (canPick ? `+${could}` : '–') : String(mine)), make('span', 'fd-them', theirs ?? '–'));
+      node.className = 'fd-box' + (open ? '' : ' fd-box-filled') + (canPick ? ' fd-box-open' : '')
+        + (canPick && could === 0 ? ' fd-box-zero' : '') + (askZero === box.id ? ' fd-box-ask' : '');
       node.disabled = !canPick;
-      node.setAttribute('aria-label', `${box.name}, ${box.rule}. You: ${open ? 'empty' : mine}. ${TURTLE}: ${theirs ?? 'empty'}.`);
+      node.setAttribute('aria-label', `${box.name}, ${box.rule}. You: ${open ? (canPick ? `would get ${could}` : 'empty') : mine}. ${TURTLE}: ${theirs ?? 'empty'}.`);
     }
-    totals.textContent = `Points: You ${total(state.cards.you)} · 🐢 ${TURTLE} ${total(state.cards.turtle)}`;
+    // The bonus row: each top so far (toward 63), then the bonus once it's earned.
+    const bonusText = (card) => {
+      const { raw, bonus } = totalsOf(card);
+      return bonus ? `+${bonus}` : TOP.every((box) => box.id in card) ? '0' : String(raw);
+    };
+    const label = make('span', 'fd-box-label');
+    label.append(make('span', 'fd-box-name', 'Bonus'), make('span', 'fd-box-rule', `${BONUS_AT} on top: +${BONUS}`));
+    bonusRow.replaceChildren(label, make('b', 'fd-you', bonusText(state.cards.you)), make('span', 'fd-them', bonusText(state.cards.turtle)));
+    bonusRow.setAttribute('aria-label', `Bonus: ${BONUS} more when the top comes to ${BONUS_AT}. Top so far, you: ${totalsOf(state.cards.you).raw}. ${TURTLE}: ${totalsOf(state.cards.turtle).raw}.`);
   }
 
   // Start (or pick up) the game.
-  if (state.status === 'done') showGameOver('');
+  if (state.status === 'done') draw(result());
+  else if (state.status === 'adding') draw('The cards are full! Add your top and bottom.');
   else if (state.turn === 'turtle') {
-    draw(`It's ${TURTLE}'s turn.`);
-    timer = setTimeout(turtleGo, STEP_MS);
-  } else if (state.pending) {
-    draw(`How many points for ${nameOf(state.pending)}?`);
+    // Saved between the player's box and Old Turtle's turn: play it now.
+    state = turtleTurn(state, puzzle);
+    keep();
+    if (state.status === 'adding') draw('The cards are full! Add your top and bottom.');
+    else draw('Your turn! Tap Roll.');
   } else if (state.dice) {
     draw(state.rollsLeft ? 'Tap dice to keep them, then roll again. Or pick a box.' : 'No rolls left. Pick a box.');
   } else {
