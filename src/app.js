@@ -465,6 +465,11 @@ const GAMES = {
     how: ["Swipe up on the court to shoot. A longer swipe throws harder, and the dots show where the ball will go.", "Tap \"3 points\" to shoot from farther back. It is harder, but each basket counts for more."],
     art: "<svg class=\"hs-art\" viewBox=\"0 0 40 40\" aria-hidden=\"true\"><circle class=\"hs-skin\" cx=\"20\" cy=\"13\" r=\"10\"/><path class=\"hs-seams\" d=\"M20 3 L20 23 M10 13 L30 13\"/><path class=\"hs-net\" d=\"M8 28 L13 39 L27 39 L32 28 M20 28 L20 39\"/><ellipse class=\"hs-art-rim\" cx=\"20\" cy=\"28\" rx=\"13\" ry=\"3.5\"/></svg>",
   },
+  'frog-dice': {
+    title: 'Frog Dice', kind: 'fun', legend: 'Roll, keep, and score. Beat Old Turtle!', data: () => [],
+    how: ['Roll 5 dice. Tap dice to keep them, then roll the rest. You get 3 rolls.', 'Pick a box on the card and type its points. The bigger total beats Old Turtle!'],
+    art: '<span class="fd-art"><i></i><i></i><i></i><i></i><i></i></span>',
+  },
   'place-value': {
     title: "Place Value", kind: 'numbers', legend: "Hundreds, tens, and ones", levels: 3, data: () => [levelFor('place-value')],
     how: ["Tap + and − to build the number out of blocks, then press Check.", "A big square is a hundred, a tall bar is a ten, and a small square is a one."],

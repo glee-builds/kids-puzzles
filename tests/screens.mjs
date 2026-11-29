@@ -209,6 +209,9 @@ const HELPERS = `
   const dayNumber = Math.round((new Date(today) - new Date('2026-01-01')) / 86400000);
 `;
 const PLAYS = {
+  'frog-dice': `
+    // One wrong total on the first box, then the whole game.
+    await playOn(true);`,
   'lily-pad-paths': `
         cell(puzzle.solution[0][1]).click(); await wait(30); // no animal is picked yet, so nothing happens
     if (G.querySelector('.lp-path')) throw new Error('a path started away from an animal');
@@ -381,6 +384,19 @@ const PLAYS = {
     }`,
 };
 
+// After the celebration card of a played puzzle: open the gift, close the
+// card, and check the way back to the puzzles. Each throws if something is wrong.
+const AFTERS = {
+  'frog-dice': `
+    document.getElementById('gift').click(); await wait();
+    document.getElementById('done-close').click(); await wait();
+    const back = G.querySelector('.fd-next');
+    if (back.hidden || !back.textContent.includes('Back to puzzles')) throw new Error('after the gift there is no "Back to puzzles" button');
+    if (document.documentElement.scrollHeight > innerHeight) throw new Error('the end of the game is too tall for the screen');
+    back.click(); await wait(300);
+    if (location.hash || document.getElementById('home').hidden) throw new Error('"Back to puzzles" did not go back to the puzzles');`,
+};
+
 // Short pokes at puzzles that aren't played to the end: do something a
 // player might, and let the error check catch a crash.
 const POKES = {
@@ -456,6 +472,7 @@ const EXPECTED = {
   'mystery-word': 'hard',  // never found: the word is shown
   'end-marks': 'hard',     // two rounds are shown after 3 misses
   'coin-count': 'ok',      // two misses, no totals shown
+  'frog-dice': 'ok',       // one wrong total, none shown
 };
 
 // ---------- The checks ----------
@@ -496,6 +513,7 @@ async function checkScreen(label, address, { ready, fits, play, poke, tip }) {
         const saved = await evaluate(`JSON.parse(localStorage.getItem('kids-puzzles.progress')).results?.['${play}']?.[0]?.score || ''`);
         if (!['easy', 'ok', 'hard'].includes(saved)) found.push('finished, but how it went was not saved');
         else if (EXPECTED[play] && saved !== EXPECTED[play]) found.push(`was saved as "${saved}", but the way it was played should be "${EXPECTED[play]}"`);
+        else if (AFTERS[play]) await evaluate(`(async () => { const G = document.getElementById('game-${play}'); ${HELPERS} ${AFTERS[play]} })()`);
       }
     } catch (error) {
       found.push(`could not be played: ${String(error.message).split('\n')[0]}`);

@@ -6000,3 +6000,149 @@ button.gr-row {
 }
 
 .gu-restore { width: 100%; }
+
+/* ---------- Frog Dice ---------- */
+
+.fd-dice {
+  --die: min(58px, calc((100vw - 72px) / 5));
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* A die: white with dark dots. */
+.fd-die {
+  width: var(--die);
+  height: var(--die);
+  padding: 4px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--white);
+  cursor: pointer;
+}
+
+.fd-die:disabled { cursor: default; }
+.fd-pips { width: 100%; height: 100%; display: block; fill: var(--outline-dark); }
+.fd-die-blank { background: var(--surface); border-style: dashed; }
+.fd-die-faded { opacity: 0.45; }
+
+/* A kept die sits on a lily pad: a green ring and a check mark (not color alone). */
+.fd-held {
+  position: relative;
+  border-color: var(--pad);
+  box-shadow: 0 0 0 4px var(--pad);
+  transform: translateY(-3px);
+}
+
+.fd-held::after {
+  content: '✓';
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--fun-ink);
+  color: var(--white);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 20px;
+}
+
+.fd-message { margin: 10px 0 8px; font-size: 1rem; min-height: 2.6em; }
+
+.fd-controls { display: flex; justify-content: center; }
+.fd-controls .button { margin-top: 0; min-width: 200px; border: none; font: inherit; font-weight: 800; cursor: pointer; }
+.fd-roll:disabled { opacity: 0.5; cursor: default; }
+.fd-hurry { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px var(--border); }
+
+/* The score card: 6 boxes, 2 across. */
+.fd-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.fd-box {
+  min-height: 64px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fd-box:disabled { cursor: default; }
+.fd-box-name { font-weight: 800; font-size: 0.95rem; }
+.fd-box-rule { color: var(--muted); font-size: 0.75rem; }
+.fd-box-scores { display: flex; justify-content: space-between; width: 100%; font-size: 0.9rem; }
+.fd-them { color: var(--muted); }
+
+/* A box the player can pick now: an orange edge. */
+.fd-box-open { border-color: var(--go); }
+
+/* A box the dice would give 0, tapped once: a dashed edge and a question mark. */
+.fd-box-ask { border-style: dashed; position: relative; }
+.fd-box-ask::after { content: '?'; position: absolute; top: 4px; right: 8px; font-weight: 800; color: var(--numbers-ink); }
+
+/* A box the player has filled: a check mark beside the points. */
+.fd-box-filled .fd-you::after { content: ' ✓'; color: var(--here); }
+
+.fd-totals { margin: 8px 0 0; text-align: center; font-weight: 700; }
+
+/* Typing the points for a box. */
+.fd-question { margin: 4px 0; text-align: center; font-size: 1.3rem; font-weight: 800; }
+.fd-entry-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px; }
+.fd-entry {
+  min-width: 72px;
+  margin: 0;
+  padding: 4px 10px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.fd-other {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fd .next-button { margin-top: 0; }
+
+/* The card picture: one die showing five. */
+.fd-art {
+  width: 40px;
+  height: 40px;
+  padding: 5px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  border: 2px solid var(--outline-dark);
+  border-radius: 9px;
+  background: var(--white);
+  box-sizing: border-box;
+}
+.fd-art i { width: 6px; height: 6px; margin: auto; border-radius: 50%; background: var(--outline-dark); }
+.fd-art i:nth-child(1) { grid-area: 1 / 1; }
+.fd-art i:nth-child(2) { grid-area: 1 / 3; }
+.fd-art i:nth-child(3) { grid-area: 2 / 2; }
+.fd-art i:nth-child(4) { grid-area: 3 / 1; }
+.fd-art i:nth-child(5) { grid-area: 3 / 3; }

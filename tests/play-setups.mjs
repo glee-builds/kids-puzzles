@@ -4,6 +4,36 @@
 // snippet only says what to play. `G`, `seed`, `today`, `wait`, `next`, and
 // `tapUntilRight` come from HELPERS in tests/screens.mjs.
 export default {
+  // playTurn(missFirst) rolls once, fills the best open box (typing its points,
+  // after one wrong total if missFirst), and hurries Old Turtle's turn along.
+  // playOn(missFirst) plays turns until the game is over, then presses "All done".
+  'frog-dice': `
+    const game = await import('/src/games/frog-dice.js');
+    const tap = async (node) => { node.click(); await wait(60); };
+    const playTurn = async (missFirst = false) => {
+      await tap(G.querySelector('.fd-roll'));
+      const dice = [...G.querySelectorAll('.fd-die')].map((die) => Number(die.dataset.value));
+      if (dice.some((die) => !(die >= 1 && die <= 6))) throw new Error('Roll did not roll 5 dice');
+      const open = [...G.querySelectorAll('.fd-box:not(:disabled)')].map((node) => node.dataset.box);
+      const best = open.reduce((a, b) => (game.scoreFor(b, dice) > game.scoreFor(a, dice) ? b : a));
+      const box = G.querySelector('[data-box="' + best + '"]');
+      await tap(box);
+      if (game.scoreFor(best, dice) === 0) await tap(box); // a 0 box asks first
+      if (!G.querySelector('.fd-typing').hidden) {
+        if (missFirst) await type(99);
+        await type(game.scoreFor(best, dice));
+      }
+      const hurry = G.querySelector('.fd-hurry');
+      if (!hurry.hidden) await tap(hurry);
+    };
+    const playOn = async (missFirst = false) => {
+      for (let step = 0; step < 10; step++) {
+        const done = G.querySelector('.fd-next');
+        if (!done.hidden) { await tap(done); return; }
+        await playTurn(missFirst && step === 0);
+      }
+      throw new Error('the game did not end');
+    };`,
   'lily-pad-paths': `
         const game = await import('/src/games/lily-pad-paths.js');
     const puzzle = game.generate(seed.seedFor(today, 'lily-pad-paths'), 1);
