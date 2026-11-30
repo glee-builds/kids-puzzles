@@ -4165,6 +4165,110 @@ button.gr-row {
   font-size: 1.4rem;
 }
 
+/* The gap to fill in a "fill" area round: dashed squares. */
+.mm-hole {
+  border: 2px dashed var(--numbers-ink);
+  margin: -1px;
+}
+
+/* Two scales in a row (a chain) are drawn a little smaller. */
+.mm-scale-small {
+  padding-bottom: 20px;
+}
+
+.mm-scale-small .mm-post {
+  border-bottom-width: 20px;
+}
+
+.mm-group-small {
+  gap: 6px;
+  max-width: none;
+  margin: 0;
+}
+
+.mm-group-small .mm-shape {
+  width: 30px;
+  height: 30px;
+}
+
+/* A pond story: a picture, then the story. */
+.mm-story {
+  max-width: 330px;
+  margin: 6px 0;
+  padding: 12px 14px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 1.2rem;
+  line-height: 1.45;
+}
+
+.mm-story-art {
+  float: left;
+  margin-right: 10px;
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+/* The clues of a number riddle, each with a magnifying glass. */
+.mm-clues {
+  max-width: 330px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mm-clue {
+  padding: 8px 12px 8px 40px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 1.1rem;
+  position: relative;
+}
+
+.mm-clue::before {
+  content: '🔍';
+  position: absolute;
+  left: 10px;
+}
+
+/* A piece of the hundred chart. */
+.mm-chart {
+  display: grid;
+  grid-template-columns: repeat(var(--wide), 56px);
+  grid-auto-rows: 48px;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.mm-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.mm-cell-shown {
+  border-color: var(--text);
+}
+
+.mm-cell.mm-box-ask {
+  border: 3px dashed var(--numbers-ink);
+}
+
+/* Off the edge of the chart: nothing there. */
+.mm-cell-off {
+  visibility: hidden;
+}
+
 /* Home card art: a triangle, a circle, and a square. */
 .mix-art {
   display: flex;
