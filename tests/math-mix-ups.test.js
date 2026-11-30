@@ -34,16 +34,16 @@ test('the same day and level always make the same rounds', () => {
   assert.deepEqual(generate(seedForDay('2026-11-14'), 0), sample);
 });
 
-test('each day has 3 different kinds, and all 11 kinds come around within 4 days', () => {
-  assert.equal(KINDS.length, 11);
+test('each day has 3 different kinds, and all 8 kinds come around within 3 days', () => {
+  assert.equal(KINDS.length, 8);
   for (let day = 0; day < 40; day++) {
     assert.equal(new Set(kindsForDay(day)).size, 3);
-    const seen = new Set([0, 1, 2, 3].flatMap((d) => kindsForDay(day + d)));
-    assert.equal(seen.size, KINDS.length, `days ${day} to ${day + 3}`);
+    const seen = new Set([0, 1, 2].flatMap((d) => kindsForDay(day + d)));
+    assert.equal(seen.size, KINDS.length, `days ${day} to ${day + 2}`);
   }
 });
 
-test('a kind comes around once in every 11 rounds, so its turn goes up by one each time', () => {
+test('a kind comes around once in every 8 rounds, so its turn goes up by one each time', () => {
   const turns = Object.fromEntries(KINDS.map((kind) => [kind, []]));
   for (let day = 0; day < 200; day++) kindsForDay(day).forEach((kind, place) => turns[kind].push(turnFor(day, place)));
   for (const kind of KINDS) assert.deepEqual(turns[kind], turns[kind].map((_, i) => turns[kind][0] + i), kind);
@@ -62,9 +62,9 @@ test('no round comes back within 60 days, at either heat', () => {
   }
 });
 
-test('no two rounds of a kind in 60 days ask the same thing with new animals or examples', () => {
-  // The numbers that make a round different: its answer and everything it shows, but not the story's animals.
-  const core = (round) => JSON.stringify([round.kind, round.answer, round.sentence, round.lines, round.scales, round.count, round.numbers, round.rule, round.input, round.form, round.wide, round.tall, round.cut, round.group, round.steps, round.clues, round.from, round.down, round.right]);
+test('no two rounds of a kind in 60 days ask the same thing with new examples', () => {
+  // The numbers that make a round different: its answer and everything it shows, but not a machine's examples.
+  const core = (round) => JSON.stringify([round.kind, round.answer, round.sentence, round.lines, round.scales, round.count, round.numbers, round.rule, round.input, round.form, round.wide, round.tall, round.cut, round.group]);
   for (const level of [1, 2]) {
     const days = [];
     everyDay((key, day) => days.push(roundsAt(generate(seedForDay(key), day), level).map(core)));
@@ -126,8 +126,6 @@ test('mild rounds take one step', () => {
   for (const round of roundsOf('equal', 1)) assert.match(round.sentence, /^\d \+ \d = (\d+ \+ □|□ \+ \d+)$/);
   for (const round of roundsOf('area', 1)) assert.ok(['count', 'fill'].includes(round.form));
   for (const round of roundsOf('sides', 1)) { assert.equal(round.backwards, false); assert.ok(round.group.every((g) => ['triangle', 'square'].includes(g.shape))); }
-  for (const round of roundsOf('riddle', 1)) assert.ok(round.clues.every((clue) => ['between', 'even', 'odd', 'countBy', 'tens', 'ones'].includes(clue.type)));
-  for (const round of roundsOf('chart', 1)) assert.equal(round.right, 0);
 });
 
 test('spicy rounds bring harder thinking, in more than one form each', () => {
@@ -140,9 +138,6 @@ test('spicy rounds bring harder thinking, in more than one form each', () => {
   assert.deepEqual([...forms('equal', (r) => r.sentence.replace(/\d+/g, 'N'))].sort(), ['N + N = N + □', 'N × N = N × □']);
   assert.deepEqual([...forms('area', (r) => r.form)].sort(), ['around', 'cut', 'rows']);
   assert.deepEqual([...forms('sides', (r) => r.backwards)].sort(), [false, true]);
-  assert.equal(forms('story', (r) => r.steps.filter((step) => typeof step === 'string').join()).size, 3);
-  for (const round of roundsOf('riddle', 2)) assert.ok(round.clues.some((clue) => ['digitsAdd', 'tensMore', 'onesMore', 'same'].includes(clue.type)));
-  for (const round of roundsOf('chart', 2)) assert.ok(round.down !== 0 && round.right !== 0);
 });
 
 test('the forms of a kind take turns', () => {
@@ -162,21 +157,6 @@ test('every scale balances, and the answer is what one triangle weighs', () => {
       assert.equal(round.answer, round.weights.triangle * (round.count || 1));
     }
   }
-});
-
-test('a riddle never gives both digits away, and its clues fit only the answer', () => {
-  for (const level of [1, 2]) {
-    for (const round of roundsOf('riddle', level)) {
-      const types = round.clues.map((clue) => clue.type);
-      assert.ok(!(types.includes('tens') && types.includes('ones')), JSON.stringify(round.clues));
-      assert.ok(round.clues.length <= 3);
-    }
-  }
-});
-
-test('stories use emoji from 2019 or earlier', () => {
-  const old = ['🐸', '🦆', '🐢', '🌻', '🐞', '🐚', '🥚', '🐟', '🐛', '🍓', '🦟'];
-  for (const level of [1, 2]) for (const round of roundsOf('story', level)) assert.ok(old.includes(round.emoji), round.emoji);
 });
 
 test('the right answers win; a miss stays put and hints get stronger', () => {

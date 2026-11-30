@@ -1,8 +1,8 @@
 // math-mix-ups.js: puzzles that take some thinking. It's the start of
 // algebra: working out what you don't know from what you do.
 //
-// There are 11 kinds of round. Each day has 3 of them, dealt in turn so all
-// 11 come around every 4 days:
+// There are 8 kinds of round. Each day has 3 of them, dealt in turn so all
+// 8 come around every 3 days:
 //   shapes    each shape stands for a number:  ▲ + ▲ = 10,  ▲ + ● = 8,  ● = ?
 //   scale     2 triangles balance 6 squares; how many squares balance one?
 //   machine   2 goes in and 7 comes out; what comes out for 9?
@@ -11,9 +11,6 @@
 //   equal     6 + 4 = 7 + □: make both sides the same
 //   area      how many small squares make this shape? (or how far around)
 //   sides     2 triangles and a square: how many sides in all?
-//   story     a short story about the pond, with two steps to work out
-//   riddle    "I'm thinking of a number": clues that leave just one number
-//   chart     a piece of the hundred chart: which number goes in the gap?
 //
 // Every kind comes in two heats (the puzzle's two levels). A switch at the
 // top of the screen lets the player pick; the same kinds of round are there
@@ -40,7 +37,7 @@ import { createRandom, dealForDay, hashString } from '../seed.js';
 import { choicesFor } from '../times.js';
 import { make, button, wiggle, roundFrame, markRight } from '../ui.js';
 
-export const KINDS = ['shapes', 'scale', 'machine', 'pattern', 'missing', 'equal', 'area', 'sides', 'story', 'riddle', 'chart'];
+export const KINDS = ['shapes', 'scale', 'machine', 'pattern', 'missing', 'equal', 'area', 'sides'];
 const ROUNDS_PER_DAY = 3;
 export const HEATS = ['Mild', 'Spicy'];
 const clampLevel = (level = 1) => Math.min(Math.max(level, 1), HEATS.length);
@@ -93,81 +90,6 @@ function deck(name, forms) {
 const pairsOf = (names) => names.flatMap((a) => names.filter((b) => b !== a).map((b) => [a, b]));
 const SHAPE_NAMES = Object.keys(SIDES);
 
-// The hundred chart: which column (1 to 10) a number is in.
-const columnOf = (n) => ((n - 1) % 10) + 1;
-/** The number `down` rows and `right` columns away on the hundred chart, or 0 if it's off the chart. */
-const chartStep = (n, down, right) => {
-  const column = columnOf(n) + right;
-  const result = n + 10 * down + right;
-  return column >= 1 && column <= 10 && result >= 1 && result <= 95 ? result : 0;
-};
-
-// ---------- Riddle clues ----------
-// A clue is data ({ type, n }), so a round can be compared and saved. CLUES
-// says each kind of clue aloud and tests a number against it.
-const tensOf = (n) => Math.floor(n / 10);
-const onesOf = (n) => n % 10;
-const CLUES = {
-  between: { say: ({ n, m }) => `I am more than ${n} and less than ${m}.`, test: (x, { n, m }) => x > n && x < m },
-  even: { say: () => 'I am even.', test: (x) => x % 2 === 0 },
-  odd: { say: () => 'I am odd.', test: (x) => x % 2 === 1 },
-  countBy: { say: ({ n }) => `You say me when you count by ${n}s.`, test: (x, { n }) => x % n === 0 },
-  tens: { say: ({ n }) => `My tens digit is ${n}.`, test: (x, { n }) => tensOf(x) === n },
-  ones: { say: ({ n }) => `My ones digit is ${n}.`, test: (x, { n }) => onesOf(x) === n },
-  digitsAdd: { say: ({ n }) => `My two digits add up to ${n}.`, test: (x, { n }) => tensOf(x) + onesOf(x) === n },
-  tensMore: { say: ({ n }) => `My tens digit is ${n} more than my ones digit.`, test: (x, { n }) => tensOf(x) - onesOf(x) === n },
-  onesMore: { say: ({ n }) => `My ones digit is ${n} more than my tens digit.`, test: (x, { n }) => onesOf(x) - tensOf(x) === n },
-  same: { say: () => 'My two digits are the same.', test: (x) => tensOf(x) === onesOf(x) },
-};
-const SPICY_CLUES = ['digitsAdd', 'tensMore', 'onesMore', 'same'];
-const sayClue = (clue) => CLUES[clue.type].say(clue);
-const fitsClue = (x, clue) => CLUES[clue.type].test(x, clue);
-/** The numbers from 10 to 99 that fit every clue. */
-const fitting = (clues) => range(10, 99).filter((x) => clues.every((clue) => fitsClue(x, clue)));
-/** Every way to pick `size` clues from a list, in order. */
-const chooseFrom = (list, size) => (size === 0 ? [[]] : list.flatMap((item, i) => chooseFrom(list.slice(i + 1), size - 1).map((rest) => [item, ...rest])));
-
-/** The clues that are true of a number, at a heat. */
-function cluesFor(number, spicy) {
-  const tens = tensOf(number);
-  const ones = onesOf(number);
-  const clues = [
-    { type: 'tens', n: tens },
-    { type: 'ones', n: ones },
-    { type: number % 2 ? 'odd' : 'even' },
-  ];
-  // Between two numbers that end in 0 or 5, 10 apart: 37 is more than 35 and less than 45.
-  const low = Math.floor((number - 1) / 5) * 5;
-  if (low >= 10 && low + 10 <= 95) clues.push({ type: 'between', n: low, m: low + 10 });
-  for (const n of spicy ? [3, 4, 5, 10] : [5, 10]) if (number % n === 0) clues.push({ type: 'countBy', n });
-  if (spicy) {
-    clues.push({ type: 'digitsAdd', n: tens + ones });
-    if (tens > ones) clues.push({ type: 'tensMore', n: tens - ones });
-    if (ones > tens) clues.push({ type: 'onesMore', n: ones - tens });
-    if (tens === ones) clues.push({ type: 'same' });
-  }
-  return clues;
-}
-
-/**
- * Every set of 2 clues (or, if none works, 3) that leaves only this
- * number. Not just "tens digit" and "ones digit" together (too easy), and
- * at Spicy, at least one clue about the digits.
- */
-function clueSets(number, spicy) {
-  const pool = cluesFor(number, spicy);
-  for (const size of [2, 3]) {
-    const sets = chooseFrom(pool, size).filter((set) => {
-      const types = set.map((clue) => clue.type);
-      if (types.includes('tens') && types.includes('ones')) return false;
-      if (spicy && !types.some((type) => SPICY_CLUES.includes(type))) return false;
-      return fitting(set).length === 1;
-    });
-    if (sets.length) return sets;
-  }
-  return [];
-}
-
 // Every round each kind can make, at each heat: [mild deck, spicy deck].
 const DECKS = {
   shapes: [
@@ -183,8 +105,8 @@ const DECKS = {
   ],
   scale: [
     deck('scale-mild', {
-      share: grid({ left: range(2, 4), each: range(2, 6) }).filter((c) => c.left * c.each <= 12),
-      times: grid({ each: range(2, 5), count: range(2, 4) }),
+      share: grid({ left: range(2, 6), each: range(2, 6) }).filter((c) => c.left * c.each <= 12),
+      times: grid({ each: range(2, 5), count: range(2, 5) }),
     }),
     deck('scale-spicy', {
       extra: grid({ left: range(2, 3), each: range(2, 4), extra: range(1, 3) }).filter((c) => c.left * c.each + c.extra <= 12),
@@ -274,34 +196,6 @@ const DECKS = {
       ],
     }),
   ],
-  story: [
-    deck('story-mild', {
-      onoff: grid({ start: range(3, 12), on: range(2, 9), off: range(1, 9) }).filter((c) => c.off < c.start + c.on),
-      compare: grid({ more: range(8, 20), fewer: range(2, 15) }).filter((c) => c.fewer < c.more),
-      groups: grid({ groups: range(2, 5), each: range(2, 5) }),
-    }),
-    deck('story-spicy', {
-      start: grid({ came: range(3, 19), now: range(10, 40) }).filter((c) => c.came < c.now),
-      leftover: grid({ groups: range(2, 9), each: range(2, 9), away: range(1, 20) }).filter((c) => c.away < c.groups * c.each && c.groups * c.each <= 81),
-      together: grid({ first: range(3, 20), more: range(2, 9) }),
-    }),
-  ],
-  riddle: [
-    // Only numbers that some small set of clues can pin down.
-    deck('riddle-mild', { clues: range(10, 95).filter((number) => clueSets(number, false).length).map((number) => ({ number })) }),
-    deck('riddle-spicy', { clues: range(10, 95).filter((number) => clueSets(number, true).length).map((number) => ({ number })) }),
-  ],
-  chart: [
-    deck('chart-mild', {
-      one: grid({ from: range(1, 95), down: [-1, 1], right: [0] }).filter((c) => chartStep(c.from, c.down, c.right)),
-      two: grid({ from: range(1, 95), down: [-2, 2], right: [0] }).filter((c) => chartStep(c.from, c.down, c.right)),
-    }),
-    deck('chart-spicy', {
-      corner: grid({ from: range(1, 95), down: [-1, 1], right: [-1, 1] }).filter((c) => chartStep(c.from, c.down, c.right)),
-      far: grid({ from: range(1, 95), down: [-2, -1, 1, 2], right: [-2, -1, 1, 2] })
-        .filter((c) => Math.abs(c.down) + Math.abs(c.right) >= 3 && chartStep(c.from, c.down, c.right)),
-    }),
-  ],
 };
 
 /** The card for a kind of round, at a heat (0 mild, 1 spicy), the `turn`th time it comes around. */
@@ -316,8 +210,7 @@ export const deckSizes = () => Object.fromEntries(KINDS.map((kind) => [kind, DEC
 // ---------- Making each kind of round ----------
 // Each maker takes (card, random): the card from the deck says what this
 // round is about; `random` picks the small things that don't make it a
-// different round (the other numbers in a machine's examples, the animals
-// in a story). It returns the round, plus `near`: the wrong answers a
+// different round (the other numbers in a machine's examples). It returns the round, plus `near`: the wrong answers a
 // player is most likely to reach.
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -649,130 +542,6 @@ const MAKERS = {
     };
   },
 
-  /**
-   * A short story about the pond. `steps` is the sum the story needs, in
-   * order (like [7, '+', 5, '−', 3]), so `verify` can check the answer.
-   */
-  story(card, random) {
-    const { form } = card;
-    if (form === 'onoff') {
-      const { start, on, off } = card;
-      const [who, where, emoji] = random.pick([['frogs', 'on the log', '🐸'], ['ducks', 'in the pond', '🦆'], ['turtles', 'on the rock', '🐢']]);
-      const answer = start + on - off;
-      return {
-        emoji, steps: [start, '+', on, '−', off],
-        story: `${start} ${who} are ${where}. ${on} more come. Then ${off} ${off === 1 ? 'goes' : 'go'} away.`,
-        text: `How many ${who} are ${where} now?`,
-        answer, near: [start + on, start + on + off],
-        hints: ['There are two steps. First, how many after more come?', `${start} + ${on} = ${start + on}. Now take away ${off}.`],
-        why: `${start} + ${on} = ${start + on}, and ${start + on} − ${off} = ${answer}.`,
-      };
-    }
-    if (form === 'compare') {
-      const { more, fewer } = card;
-      const [what, emoji] = random.pick([['seeds', '🌻'], ['bugs', '🐞'], ['shells', '🐚']]);
-      return {
-        emoji, steps: [more, '−', fewer],
-        story: `A duck finds ${more} ${what}. A goose finds ${fewer} ${what}.`,
-        text: `How many more ${what} does the duck find?`,
-        answer: more - fewer, near: [more + fewer, more - fewer + 1],
-        hints: ['"How many more" means: how far is it from the smaller number up to the bigger one?', `Count up from ${fewer} to ${more}.`],
-        why: `${more} − ${fewer} = ${more - fewer}.`,
-      };
-    }
-    if (form === 'groups') {
-      const { groups, each } = card;
-      const [holders, things, emoji] = random.pick([['nests', 'eggs', '🥚'], ['lily pads', 'frogs', '🐸'], ['logs', 'turtles', '🐢']]);
-      return {
-        emoji, steps: [groups, '×', each],
-        story: `There are ${groups} ${holders}. Each one has ${each} ${things}.`,
-        text: `How many ${things} are there in all?`,
-        answer: groups * each, near: [groups + each, groups * each + each],
-        hints: [`Count ${each} for each of the ${groups} ${holders}.`, `Count by ${each}s, ${groups} times.`],
-        why: `${groups} groups of ${each} make ${groups * each}.`,
-      };
-    }
-    if (form === 'start') {
-      // Working backwards: the start is the unknown.
-      const { came, now } = card;
-      const [who, where, emoji] = random.pick([['fish', 'in the pond', '🐟'], ['ducks', 'on the water', '🦆'], ['frogs', 'on the bank', '🐸']]);
-      return {
-        emoji, steps: [now, '−', came],
-        story: `Some ${who} were ${where}. ${came} more came. Now there are ${now}.`,
-        text: `How many ${who} were ${where} at the start?`,
-        answer: now - came, near: [now + came, now - came + 1],
-        hints: ['Work backwards: take away the ones that came.', `${now} take away ${came}.`],
-        why: `${now} − ${came} = ${now - came}, and ${now - came} + ${came} = ${now}.`,
-      };
-    }
-    if (form === 'leftover') {
-      const { groups, each, away } = card;
-      const holders = random.pick(['lily pads', 'logs', 'rocks']);
-      const emoji = '🐸';
-      const all = groups * each;
-      return {
-        emoji, steps: [groups, '×', each, '−', away],
-        story: `There are ${groups} ${holders} with ${each} frogs on each. Then ${away} ${away === 1 ? 'frog hops' : 'frogs hop'} away.`,
-        text: 'How many frogs are left?',
-        answer: all - away, near: [all, all - away + 10],
-        hints: ['Two steps. First find how many frogs there are in all.', `${groups} × ${each} = ${all}. Now take away ${away}.`],
-        why: `${groups} × ${each} = ${all}, and ${all} − ${away} = ${all - away}.`,
-      };
-    }
-    // Together: one has some, the other has more; how many altogether?
-    const { first, more } = card;
-    const [what, emoji] = random.pick([['worms', '🐛'], ['berries', '🍓'], ['flies', '🦟']]);
-    const second = first + more;
-    return {
-      emoji, steps: [first, '+', first, '+', more],
-      story: `A bird has ${first} ${what}. A frog has ${more} more ${what} than the bird.`,
-      text: `How many ${what} do they have together?`,
-      answer: first + second, near: [first + more, second],
-      hints: ['Two steps. First find how many the frog has.', `The frog has ${first} + ${more} = ${second}. Now add the bird's ${first}.`],
-      why: `The frog has ${second}, and ${first} + ${second} = ${first + second}.`,
-    };
-  },
-
-  /** "I'm thinking of a number from 10 to 99", with clues that leave just one number. */
-  riddle({ number }, random, spicy) {
-    const clues = random.pick(clueSets(number, spicy));
-    // The best wrong answers: numbers that fit every clue but one.
-    const near = clues.flatMap((_, i) => fitting(clues.filter((__, j) => j !== i))).filter((n) => n !== number && n <= 95);
-    // The first hint points to the clue that leaves the fewest numbers.
-    const best = [...clues].sort((x, y) => fitting([x]).length - fitting([y]).length)[0];
-    return {
-      clues,
-      text: "I'm thinking of a number from 10 to 99. Read the clues. What is my number?",
-      answer: number,
-      near: random.shuffle([...new Set(near)]).slice(0, 2),
-      hints: [`Start with this clue: ${sayClue(best)}`, 'Check each choice against every clue. Only one fits them all.'],
-      why: `${number} is the only number that fits every clue.`,
-    };
-  },
-
-  /** A piece of the hundred chart, with one number shown and one to find. */
-  chart({ form, from, down, right }) {
-    const answer = from + 10 * down + right;
-    const rows = Math.abs(down);
-    const across = Math.abs(right);
-    const moves = [
-      rows ? `${plural(rows, 'row')} ${down > 0 ? 'down' : 'up'}` : '',
-      across ? `${plural(across, 'step')} ${right > 0 ? 'right' : 'left'}` : '',
-    ].filter(Boolean).join(' and ');
-    const changes = [
-      rows ? `${down > 0 ? 'adds' : 'takes away'} ${10 * rows}` : '',
-      across ? `${right > 0 ? 'adds' : 'takes away'} ${across}` : '',
-    ].filter(Boolean).join(', and ');
-    return {
-      form, from, down, right,
-      text: 'This is a piece of the hundred chart. What number goes in the dashed box?',
-      answer,
-      // The usual mistakes: moving by ones instead of tens, or the wrong way.
-      near: [from + down + 10 * right, from - 10 * down - right].filter((n) => n >= 1 && n <= 99),
-      hints: ['On the hundred chart, one row down adds 10. One step right adds 1.', `The box is ${moves} from ${from}. That ${changes}.`],
-      why: `${moves[0].toUpperCase()}${moves.slice(1)} from ${from} is ${answer}.`,
-    };
-  },
 };
 
 /**
@@ -786,7 +555,7 @@ export function generate(seed, dayNumber = 0) {
     const random = createRandom(seed + index);
     return kinds.map((kind, place) => {
       const card = cardFor(kind, index, turnFor(dayNumber, place));
-      const { near, ...round } = MAKERS[kind](card, random, index === 1);
+      const { near, ...round } = MAKERS[kind](card, random);
       return { kind, ...round, choices: choicesFor(round.answer, near) };
     });
   });
@@ -831,19 +600,8 @@ function numbersIn(round) {
     round.answer, ...round.choices,
     ...(round.lines || []).map((line) => line.total),
     ...(round.examples || []).flat(), ...(round.numbers || []),
-    ...inText(round.sentence || ''), ...inText(round.text), ...inText(round.story || ''),
-    ...(round.clues || []).flatMap((clue) => inText(sayClue(clue))),
+    ...inText(round.sentence || ''), ...inText(round.text),
   ];
-}
-
-/** Work out a sum written as steps, left to right: [7, '+', 5, '−', 3] is 9. */
-function runSteps([first, ...rest]) {
-  let total = first;
-  for (let i = 0; i < rest.length; i += 2) {
-    const [op, n] = [rest[i], rest[i + 1]];
-    total = op === '+' ? total + n : op === '−' ? total - n : total * n;
-  }
-  return total;
 }
 
 /** Confirm a puzzle is valid. Returns { ok, problems }. */
@@ -908,17 +666,6 @@ function verifyRounds(rounds) {
       const total = round.group.reduce((sum, { shape, count }) => sum + SIDES[shape] * count, 0);
       if (total !== round.total || round.answer !== (round.backwards ? round.group[0].count : total)) problems.push('sides: the total is wrong');
     }
-    if (name === 'story') {
-      if (runSteps(round.steps) !== round.answer) problems.push('story: the answer is wrong');
-      for (let i = 1; i < round.steps.length; i += 2) {
-        if (round.steps[i] === '×' && (round.steps[i - 1] > 9 || round.steps[i + 1] > 9)) problems.push('story: a times fact goes past 9');
-      }
-    }
-    if (name === 'riddle') {
-      const fits = fitting(round.clues);
-      if (fits.length !== 1 || fits[0] !== round.answer) problems.push('riddle: the clues must fit just one number, the answer');
-    }
-    if (name === 'chart' && chartStep(round.from, round.down, round.right) !== round.answer) problems.push('chart: the number in the box is wrong');
   }
   return { ok: problems.length === 0, problems };
 }
@@ -1048,39 +795,6 @@ const DRAW = {
     return [row];
   },
 
-  story({ emoji, story }) {
-    const card = make('p', 'mm-story');
-    const picture = make('span', 'mm-story-art', emoji);
-    picture.setAttribute('aria-hidden', 'true');
-    card.append(picture, story);
-    return [card];
-  },
-
-  riddle({ clues }) {
-    const list = make('ul', 'mm-clues');
-    for (const clue of clues) list.append(make('li', 'mm-clue', sayClue(clue)));
-    return [list];
-  },
-
-  chart({ from, down, right, answer }) {
-    // The piece of the chart from the shown number to the box (3 squares wide when the box is straight up or down).
-    const rows = range(Math.min(0, down), Math.max(0, down));
-    const columns = right === 0 ? [-1, 0, 1] : range(Math.min(0, right), Math.max(0, right));
-    const piece = make('div', 'mm-chart');
-    piece.style.setProperty('--wide', columns.length);
-    for (const r of rows) {
-      for (const c of columns) {
-        const n = from + 10 * r + c;
-        const onChart = columnOf(from) + c >= 1 && columnOf(from) + c <= 10 && n >= 1;
-        if (r === 0 && c === 0) piece.append(make('span', 'mm-cell mm-cell-shown', String(from)));
-        else if (r === down && c === right) piece.append(make('span', 'mm-cell mm-box-ask', '?'));
-        else piece.append(make('span', onChart ? 'mm-cell' : 'mm-cell mm-cell-off'));
-      }
-    }
-    piece.setAttribute('role', 'img');
-    piece.setAttribute('aria-label', `A piece of the hundred chart. ${from} is shown; the box is ${answer > from ? 'after' : 'before'} it`);
-    return [piece];
-  },
 };
 
 /**
