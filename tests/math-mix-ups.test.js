@@ -34,16 +34,16 @@ test('the same day and level always make the same rounds', () => {
   assert.deepEqual(generate(seedForDay('2026-11-14'), 0), sample);
 });
 
-test('each day has 3 different kinds, and all 8 kinds come around within 3 days', () => {
-  assert.equal(KINDS.length, 8);
+test('each day has 3 different kinds, and all 10 kinds come around within 4 days', () => {
+  assert.equal(KINDS.length, 10);
   for (let day = 0; day < 40; day++) {
     assert.equal(new Set(kindsForDay(day)).size, 3);
-    const seen = new Set([0, 1, 2].flatMap((d) => kindsForDay(day + d)));
-    assert.equal(seen.size, KINDS.length, `days ${day} to ${day + 2}`);
+    const seen = new Set([0, 1, 2, 3].flatMap((d) => kindsForDay(day + d)));
+    assert.equal(seen.size, KINDS.length, `days ${day} to ${day + 3}`);
   }
 });
 
-test('a kind comes around once in every 8 rounds, so its turn goes up by one each time', () => {
+test('a kind comes around once in every 10 rounds, so its turn goes up by one each time', () => {
   const turns = Object.fromEntries(KINDS.map((kind) => [kind, []]));
   for (let day = 0; day < 200; day++) kindsForDay(day).forEach((kind, place) => turns[kind].push(turnFor(day, place)));
   for (const kind of KINDS) assert.deepEqual(turns[kind], turns[kind].map((_, i) => turns[kind][0] + i), kind);
@@ -64,7 +64,7 @@ test('no round comes back within 60 days, at either heat', () => {
 
 test('no two rounds of a kind in 60 days ask the same thing with new examples', () => {
   // The numbers that make a round different: its answer and everything it shows, but not a machine's examples.
-  const core = (round) => JSON.stringify([round.kind, round.answer, round.sentence, round.lines, round.scales, round.count, round.numbers, round.rule, round.input, round.form, round.wide, round.tall, round.cut, round.group]);
+  const core = (round) => JSON.stringify([round.kind, round.answer, round.sentence, round.lines, round.scales, round.count, round.numbers, round.rule, round.input, round.form, round.wide, round.tall, round.cut, round.group, round.rows, round.totals, round.ask, round.top]);
   for (const level of [1, 2]) {
     const days = [];
     everyDay((key, day) => days.push(roundsAt(generate(seedForDay(key), day), level).map(core)));
@@ -125,6 +125,8 @@ test('mild rounds take one step', () => {
   for (const round of roundsOf('missing', 1)) assert.match(round.sentence, /^(\d \+ □|□ \+ \d) = \d+$/);
   for (const round of roundsOf('equal', 1)) assert.match(round.sentence, /^\d \+ \d = (\d+ \+ □|□ \+ \d+)$/);
   for (const round of roundsOf('area', 1)) assert.ok(['count', 'fill'].includes(round.form));
+  for (const round of roundsOf('shapegrid', 1)) assert.equal(round.rows.length, 2);
+  for (const round of roundsOf('digits', 1)) { assert.equal(round.hidden.length, 1); assert.equal(round.op, '+'); assert.equal(Math.floor(round.top[0] / 10) + Math.floor(round.top[1] / 10), Math.floor(round.total / 10)); }
   for (const round of roundsOf('sides', 1)) { assert.equal(round.backwards, false); assert.ok(round.group.every((g) => ['triangle', 'square'].includes(g.shape))); }
 });
 
@@ -138,6 +140,12 @@ test('spicy rounds bring harder thinking, in more than one form each', () => {
   assert.deepEqual([...forms('equal', (r) => r.sentence.replace(/\d+/g, 'N'))].sort(), ['N + N = N + □', 'N × N = N × □']);
   assert.deepEqual([...forms('area', (r) => r.form)].sort(), ['around', 'cut', 'rows']);
   assert.deepEqual([...forms('sides', (r) => r.backwards)].sort(), [false, true]);
+  assert.deepEqual([...forms('digits', (r) => r.form)].sort(), ['carry', 'take', 'two']);
+  for (const round of roundsOf('shapegrid', 2)) {
+    assert.equal(round.rows.length, 3);
+    const lines = [...round.rows, ...round.rows[0].map((_, i) => round.rows.map((row) => row[i]))];
+    assert.ok(lines.every((line) => new Set(line).size > 1), 'no line of one shape');
+  }
 });
 
 test('the forms of a kind take turns', () => {

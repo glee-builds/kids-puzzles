@@ -1,8 +1,8 @@
 // math-mix-ups.js: puzzles that take some thinking. It's the start of
 // algebra: working out what you don't know from what you do.
 //
-// There are 8 kinds of round. Each day has 3 of them, dealt in turn so all
-// 8 come around every 3 days:
+// There are 10 kinds of round. Each day has 3 of them, dealt in turn so all
+// 10 come around every 4 days:
 //   shapes    each shape stands for a number:  ▲ + ▲ = 10,  ▲ + ● = 8,  ● = ?
 //   scale     2 triangles balance 6 squares; how many squares balance one?
 //   machine   2 goes in and 7 comes out; what comes out for 9?
@@ -11,6 +11,8 @@
 //   equal     6 + 4 = 7 + □: make both sides the same
 //   area      how many small squares make this shape? (or how far around)
 //   sides     2 triangles and a square: how many sides in all?
+//   shapegrid a grid of shapes with the total of each row and column
+//   digits    4□ + 3 = 47: which digit is hidden?
 //
 // Every kind comes in two heats (the puzzle's two levels). A switch at the
 // top of the screen lets the player pick; the same kinds of round are there
@@ -37,7 +39,7 @@ import { createRandom, dealForDay, hashString } from '../seed.js';
 import { choicesFor } from '../times.js';
 import { make, button, wiggle, roundFrame, markRight } from '../ui.js';
 
-export const KINDS = ['shapes', 'scale', 'machine', 'pattern', 'missing', 'equal', 'area', 'sides'];
+export const KINDS = ['shapes', 'scale', 'machine', 'pattern', 'missing', 'equal', 'area', 'sides', 'shapegrid', 'digits'];
 const ROUNDS_PER_DAY = 3;
 export const HEATS = ['Mild', 'Spicy'];
 const clampLevel = (level = 1) => Math.min(Math.max(level, 1), HEATS.length);
@@ -89,6 +91,47 @@ function deck(name, forms) {
 // Shapes in two different orders: [triangle, square] and [square, triangle].
 const pairsOf = (names) => names.flatMap((a) => names.filter((b) => b !== a).map((b) => [a, b]));
 const SHAPE_NAMES = Object.keys(SIDES);
+
+// The shapes a shape grid uses, and its sums.
+const SHAPE_GRID = ['triangle', 'circle', 'square'];
+
+/** Every line of a grid (rows, then columns), and their totals: { totals: { rows, columns }, lines }. */
+function gridTotals(rows, values) {
+  const columns = rows[0].map((_, i) => rows.map((row) => row[i]));
+  const add = (line) => line.reduce((sum, shape) => sum + values[shape], 0);
+  return { totals: { rows: rows.map(add), columns: columns.map(add) }, lines: [...rows, ...columns] };
+}
+
+/** Every set of numbers from 1 to 9 for the shapes that gives a grid's totals. */
+function answersFor(rows, totals) {
+  const found = [];
+  for (const triangle of range(1, 9)) for (const circle of range(1, 9)) for (const square of range(1, 9)) {
+    const check = gridTotals(rows, { triangle, circle, square }).totals;
+    if (JSON.stringify(check) === JSON.stringify(totals)) found.push({ triangle, circle, square });
+  }
+  return found;
+}
+
+/**
+ * The way into a Spicy grid: two lines with the same two kinds of shape
+ * (in different amounts), which give both shapes; then a line with only
+ * one shape left to find gives the last. Returns the two shapes found
+ * first, or null if there's no such way in.
+ */
+function wayIn(lines) {
+  const count = (line, shape) => line.filter((x) => x === shape).length;
+  for (const one of lines) {
+    for (const two of lines) {
+      const kinds = [...new Set(one)];
+      if (one === two || kinds.length !== 2 || new Set([...one, ...two]).size !== 2) continue;
+      const [x, y] = kinds;
+      if (count(one, x) * count(two, y) === count(one, y) * count(two, x)) continue;
+      const last = SHAPE_GRID.find((shape) => !kinds.includes(shape));
+      if (lines.some((line) => line.includes(last))) return kinds;
+    }
+  }
+  return null;
+}
 
 // Every round each kind can make, at each heat: [mild deck, spicy deck].
 const DECKS = {
@@ -194,6 +237,27 @@ const DECKS = {
           .filter(({ shapes, third }) => !shapes.includes(third))
           .map(({ shapes, third, counts }) => ({ group: [[shapes[0], counts[0]], [shapes[1], counts[1]], [third, counts[2]]] })),
       ],
+    }),
+  ],
+  shapegrid: [
+    deck('shapegrid-mild', {
+      small: grid({ triangle: range(1, 9), circle: range(1, 9), square: range(1, 9), ask: ['circle', 'square'] })
+        .filter((c) => new Set([c.triangle, c.circle, c.square]).size === 3),
+    }),
+    deck('shapegrid-spicy', {
+      big: grid({ triangle: range(1, 9), circle: range(1, 9), square: range(1, 9), ask: ['triangle', 'circle', 'square'] })
+        .filter((c) => new Set([c.triangle, c.circle, c.square]).size === 3),
+    }),
+  ],
+  digits: [
+    deck('digits-mild', {
+      ones: grid({ tens: range(1, 8), ones: range(1, 8), add: range(1, 8) }).filter((c) => c.ones + c.add <= 9),
+      tens: grid({ tens: range(1, 7), ones: range(0, 9), add: [10, 20, 30, 40, 50] }).filter((c) => c.tens * 10 + c.ones + c.add <= 99),
+    }),
+    deck('digits-spicy', {
+      carry: grid({ tens: range(1, 8), ones: range(1, 9), add: range(2, 9) }).filter((c) => c.ones + c.add >= 10 && c.tens * 10 + c.ones + c.add <= 99),
+      take: grid({ tens: range(2, 9), ones: range(1, 8), take: range(2, 9) }).filter((c) => c.ones < c.take),
+      two: grid({ a: range(1, 6), b: range(1, 9), c: range(1, 6), d: range(1, 9) }).filter(({ a, b, c, d }) => b + d >= 10 && (a + c) * 10 + b + d <= 99),
     }),
   ],
 };
@@ -542,6 +606,109 @@ const MAKERS = {
     };
   },
 
+
+  /**
+   * A grid of shapes, with the total of each row (at the right) and each
+   * column (underneath). Mild: 2 by 2, with a row of one kind of shape to
+   * start from. Spicy: 3 by 3, where every line mixes shapes, so the way in
+   * is two lines with the same two kinds of shape.
+   */
+  shapegrid({ form, triangle, circle, square, ask }, random) {
+    const values = { triangle, circle, square };
+    const text = `Each shape stands for a number. The totals are for each row and column. What is the ${ask}?`;
+    if (form === 'small') {
+      // ▲ ▲ on top; the other two shapes underneath, in either order.
+      const rows = [['triangle', 'triangle'], random.shuffle(['circle', 'square'])];
+      const { totals, lines } = gridTotals(rows, values);
+      const column = lines.find((line) => line.includes(ask) && line.includes('triangle'));
+      return {
+        form, rows, values, ask, totals, text, answer: values[ask],
+        near: [triangle, column.reduce((sum, shape) => sum + values[shape], 0)],
+        hints: ['Start with the top row. It has only one kind of shape.', `The triangle is ${triangle}. Use it in the column with the ${ask}.`],
+        why: `Triangle ${triangle}, so the ${ask} is ${values[ask]}.`,
+      };
+    }
+    // Try grids until one has no line of a single shape, one answer, and a way in.
+    for (;;) {
+      const rows = [0, 1, 2].map(() => [0, 1, 2].map(() => random.pick(SHAPE_GRID)));
+      const { totals, lines } = gridTotals(rows, values);
+      if (SHAPE_GRID.some((shape) => rows.flat().filter((x) => x === shape).length < 2)) continue;
+      if (lines.some((line) => new Set(line).size === 1)) continue;
+      const pair = wayIn(lines);
+      if (!pair || answersFor(rows, totals).length !== 1) continue;
+      const [found] = pair;
+      const others = SHAPE_GRID.filter((shape) => shape !== ask);
+      return {
+        form, rows, values, ask, totals, text, answer: values[ask],
+        near: others.map((shape) => values[shape]),
+        hints: ['Find two lines that have the same two kinds of shape. What is different between them?', `The ${found} is ${values[found]}. Use that in another line.`],
+        why: `Triangle ${triangle}, circle ${circle}, square ${square}.`,
+      };
+    }
+  },
+
+  /** A sum with a digit (or two) hidden in boxes. */
+  digits(card) {
+    const { form } = card;
+    const text = 'A digit is hidden in the box. What digit is it?';
+    if (form === 'ones') {
+      const { tens, ones, add } = card;
+      const total = tens * 10 + ones + add;
+      return {
+        form, top: [tens * 10 + ones, add], op: '+', total, hidden: [ones],
+        sentence: `${tens}${BOX} + ${add} = ${total}`, text, answer: ones,
+        near: [total % 10, ones + 1],
+        hints: [`Look at the ones. The box + ${add} makes ${total % 10}.`, `${total % 10} take away ${add}.`],
+        why: `${tens * 10 + ones} + ${add} = ${total}.`,
+      };
+    }
+    if (form === 'tens') {
+      const { tens, ones, add } = card;
+      const total = tens * 10 + ones + add;
+      return {
+        form, top: [tens * 10 + ones, add], op: '+', total, hidden: [tens],
+        sentence: `${BOX}${ones} + ${add} = ${total}`, text, answer: tens,
+        near: [Math.floor(total / 10), tens + 1],
+        hints: [`Adding ${add} only changes the tens. The ones stay ${ones}.`, `${Math.floor(total / 10)} tens take away ${add / 10} tens.`],
+        why: `${tens * 10 + ones} + ${add} = ${total}.`,
+      };
+    }
+    if (form === 'carry') {
+      const { tens, ones, add } = card;
+      const total = tens * 10 + ones + add;
+      return {
+        form, top: [tens * 10 + ones, add], op: '+', total, hidden: [ones],
+        sentence: `${tens}${BOX} + ${add} = ${total}`, text, answer: ones,
+        near: [total % 10, Math.abs(add - (total % 10)) === ones ? ones + 2 : Math.abs(add - (total % 10)) || ones + 2],
+        hints: [`The tens went up from ${tens} to ${Math.floor(total / 10)}, so the ones went past 10.`, `Count back ${add} from ${total}.`],
+        why: `${tens * 10 + ones} + ${add} = ${total}.`,
+      };
+    }
+    if (form === 'take') {
+      const { tens, ones, take } = card;
+      const total = tens * 10 + ones - take;
+      return {
+        form, top: [tens * 10 + ones, take], op: '−', total, hidden: [ones],
+        sentence: `${tens}${BOX} − ${take} = ${total}`, text, answer: ones,
+        near: [total % 10, take - ones === ones ? ones + 2 : take - ones],
+        hints: [`The tens went down from ${tens} to ${Math.floor(total / 10)}, so taking ${take} crossed a ten.`, `Put the ${take} back: ${total} + ${take}.`],
+        why: `${tens * 10 + ones} − ${take} = ${total}.`,
+      };
+    }
+    // Two digits hidden: the ones first, then the tens (with the new ten carried).
+    const { a, b, c, d } = card;
+    const [first, second] = [a * 10 + b, c * 10 + d];
+    const total = first + second;
+    return {
+      form, top: [first, second], op: '+', total, hidden: [a, d],
+      sentence: `${BOX}${b} + ${c}${BOX} = ${total}`,
+      text: 'Two digits are hidden. What is the first number?',
+      answer: first,
+      near: [first + 10, first > 10 ? first - 10 : first + 20],
+      hints: [`Start with the ones: ${b} + the box ends in ${total % 10}. That makes a new ten.`, `The ones box is ${d}, so the second number is ${second}. Now ${total} − ${second}.`],
+      why: `${first} + ${second} = ${total}.`,
+    };
+  },
 };
 
 /**
@@ -662,6 +829,16 @@ function verifyRounds(rounds) {
       if (right !== round.answer) problems.push('area: the count is wrong');
       if (cut && (cut[0] >= wide || cut[1] >= tall)) problems.push('area: the cut-out corner is too big');
     }
+    if (name === 'shapegrid') {
+      const right = answersFor(round.rows, round.totals);
+      if (right.length !== 1 || JSON.stringify(right[0]) !== JSON.stringify(round.values) || round.values[round.ask] !== round.answer) problems.push('shapegrid: the totals must give one answer, the right one');
+    }
+    if (name === 'digits') {
+      const [x, y] = round.top;
+      const filled = round.hidden.reduce((text, digit) => text.replace(BOX, String(digit)), round.sentence);
+      if (filled !== `${x} ${round.op} ${y} = ${round.total}` || (round.op === '+' ? x + y : x - y) !== round.total) problems.push('digits: the sum is wrong');
+      if (round.answer !== (round.form === 'two' ? x : round.hidden[0]) || round.hidden.some((digit) => digit < 0 || digit > 9)) problems.push('digits: the answer is wrong');
+    }
     if (name === 'sides') {
       const total = round.group.reduce((sum, { shape, count }) => sum + SIDES[shape] * count, 0);
       if (total !== round.total || round.answer !== (round.backwards ? round.group[0].count : total)) problems.push('sides: the total is wrong');
@@ -687,7 +864,7 @@ function sentenceNode(sentence) {
     if (i > 0) node.append(make('span', 'mm-blank', '?'));
     node.append(piece);
   });
-  node.setAttribute('aria-label', sentence.replace(BOX, 'box'));
+  node.setAttribute('aria-label', sentence.replaceAll(BOX, ' box '));
   return node;
 }
 
@@ -783,6 +960,28 @@ const DRAW = {
     grid.setAttribute('aria-label', label);
     return form === 'rows' ? [grid, make('p', 'mm-note', `${wide} squares in each row`)] : [grid];
   },
+
+  shapegrid({ rows, totals, ask }) {
+    // The shapes, with each row's total at its right and each column's total underneath.
+    const table = make('div', 'mm-grid');
+    table.style.setProperty('--wide', rows.length + 1);
+    rows.forEach((row, i) => {
+      for (const shape of row) {
+        const cell = make('span', 'mm-grid-cell');
+        cell.append(shapeNode(shape));
+        table.append(cell);
+      }
+      table.append(make('span', 'mm-grid-total', String(totals.rows[i])));
+    });
+    for (const total of totals.columns) table.append(make('span', 'mm-grid-total', String(total)));
+    table.append(make('span', 'mm-grid-corner'));
+    table.setAttribute('aria-label', `Rows: ${rows.map((row, i) => `${row.join(', ')} make ${totals.rows[i]}`).join('; ')}. Column totals: ${totals.columns.join(', ')}`);
+    const asked = make('p', 'mm-line mm-line-ask');
+    asked.append(shapeNode(ask), ' = ?');
+    return [table, asked];
+  },
+
+  digits: (round) => [sentenceNode(round.sentence)],
 
   sides({ group, backwards, total }) {
     const row = make('div', 'mm-group');
