@@ -4165,6 +4165,60 @@ button.gr-row {
   font-size: 1.4rem;
 }
 
+/* The gap to fill in a "fill" area round: dashed squares. */
+.mm-hole {
+  border: 2px dashed var(--numbers-ink);
+  margin: -1px;
+}
+
+/* Two scales in a row (a chain) are drawn a little smaller. */
+.mm-scale-small {
+  padding-bottom: 20px;
+}
+
+.mm-scale-small .mm-post {
+  border-bottom-width: 20px;
+}
+
+.mm-group-small {
+  gap: 6px;
+  max-width: none;
+  margin: 0;
+}
+
+.mm-group-small .mm-shape {
+  width: 30px;
+  height: 30px;
+}
+
+/* A shape grid: shapes, with row totals at the right and column totals underneath. */
+.mm-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--wide), 50px);
+  grid-auto-rows: 50px;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.mm-grid-cell,
+.mm-grid-total {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+
+.mm-grid-cell {
+  border: 2px solid var(--border);
+  background: var(--surface);
+}
+
+.mm-grid-total {
+  border: 2px dashed var(--muted);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
 /* Home card art: a triangle, a circle, and a square. */
 .mix-art {
   display: flex;
