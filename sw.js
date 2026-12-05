@@ -1,4 +1,4 @@
-// sw.js: the service worker. It lets Lily Pad open without internet, and
+// sw.js: the service worker. It lets Lily Pad Leap open without internet, and
 // keeps the phone from mixing old and new files after an update.
 //
 // A service worker is a small script the phone keeps between the app and
