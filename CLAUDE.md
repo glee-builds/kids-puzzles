@@ -19,7 +19,7 @@ Shared rules for all coding projects are in `../CLAUDE.md`. This file adds the r
 - **Repo:** public, named `kids-puzzles`. Nothing sensitive goes in it.
 - **Daily puzzles:** generated in the browser using today's date as a seed (`src/seed.js`). Same date, same puzzles. No server, no database.
 - **Levels:** puzzles with `levels` in `GAMES` (for example Number Pyramid, Magic Square, Bug Groups, Garden Rows; not the mazes, which are one size) each keep their own level in saved progress: up after 3 easy days in a row, down after 2 hard ones, starting the next day (`recordResult` and `levelOf` in `src/progress.js`). Same date and same level, same puzzle. Every game's `render` calls `onDone({ status, misses, helped })`; that is how a day is rated easy, ok, or hard.
-- **Progress:** stored in the browser's `localStorage`. One player, no accounts.
+- **Progress:** stored in the browser's `localStorage`. One player, no accounts. Optional sync (`src/sync.js`, off until a grown-up turns it on on the grown-up page; approved 2026-12-05) keeps a copy on the family's own sync service (a Cloudflare Worker in the private `pond-sync` repo), keyed by a four-word code. `mergeProgress` in `src/progress.js` puts two devices' progress together so nothing is lost: a new field in progress needs a rule there and a test in `tests/merge.test.js`. Duck Pond and Tadpole Tales share the service and a copy of `src/sync.js`.
 - **Times puzzles:** Bug Groups and Garden Rows pick group sizes from `src/times.js` by level. Orange text means how many groups; teal (`--size-ink`) means how many in each.
 - **Math Mix-Ups:** two levels, shown as heats: Mild (about 2nd grade) and Spicy (about 3rd to 4th grade). The player picks with a switch on the puzzle screen (`session.level` and `session.setLevel` from `src/app.js`); the pick is saved as the puzzle's level. Spicy makes the thinking harder, not the numbers: times facts stay within 9 × 9, and adding or taking away stays below 100. A new kind of round goes in `KINDS`, `DECKS`, `MAKERS`, and `DRAW` in `src/games/math-mix-ups.js`, with a mild and a spicy form. No round repeats within 60 days: each kind deals the next card of its deck each time it comes around, and every deck must stay longer than the times its kind comes in 60 days (a test checks).
 - **Science:** Guess, Try, Tell (`src/games/guess-try-tell.js`) runs experiments on the screen. Each day is one test and one idea (`concepts` in the data; floating, magnets, and the balance take turns). A round: guess (with praise), explain the guess, try it, tell what happened, pick why, then a short teaching card on the day's idea. A guess or an explanation is never a miss; only a wrong reason (or an unfair test at level 3) counts. A day stays at about 2 to 3 minutes. Objects and reasons are in `data/experiments.json`; each object's two wrong reasons must predict the other result, and every day starts with a surprise (a big thing that floats, a metal thing that doesn't stick) so the game never teaches a myth.
@@ -51,7 +51,7 @@ Shared rules for all coding projects are in `../CLAUDE.md`. This file adds the r
 ## Privacy (a child holds this phone)
 
 - No analytics, no ads, no tracking.
-- No external network requests: no CDNs, web fonts, or third-party scripts. Everything is served from this repo.
+- No external network requests: no CDNs, web fonts, or third-party scripts. Everything is served from this repo. The one exception is sync, to the family's own service, and only after a grown-up turns it on.
 - No links out of the app.
 - No child names anywhere in the repo, including code, comments, commit messages, and docs.
 
@@ -69,6 +69,7 @@ src/voice.js        reading aloud: picks the device's best voice
 src/stickers.js     the sticker book: pages, stickers, and which gift comes next
 src/sticker-book.js how stickers and the sticker book are drawn
 src/today.js        which 5 puzzles make up Today's set
+src/sync.js         sync between devices: the code, and sending progress to the family's sync service
 src/times.js        which times facts the multiplication puzzles use, by stage
 src/rounds.js       nextRound: right moves on, the third miss shows the answer
 sw.js               service worker: offline play, newest files when online
