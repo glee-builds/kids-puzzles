@@ -12,9 +12,29 @@ import { make, button, liveMessage } from './ui.js';
 import { nextSticker } from './stickers.js';
 import { drawStickerBook, stickerArt, TIER_MARKS } from './sticker-book.js';
 import { todaysSet, SET_SIZE } from './today.js';
+import { createSync, cleanCode } from './sync.js';
 
 const today = dateKey();
 let progress = progressStore.load();
+
+// Sync (src/sync.js): off until a grown-up turns it on. Then progress is kept the
+// same on every device with the same code, and comes back if the app is deleted.
+const sync = createSync({
+  app: 'kids-puzzles',
+  key: 'kids-puzzles.sync',
+  read: () => progress,
+  write: (data) => {
+    progress = data;
+    progressStore.save(progress);
+    redrawAfterSync();
+  },
+  merge: progressStore.mergeProgress,
+});
+/** Save progress here, and send it to the other devices soon. */
+function saveProgress() {
+  progressStore.save(progress);
+  sync.soon();
+}
 
 // Earlier days: the home screen has a row of the 7 days before today. Each
 // opens ?day=2026-11-20 (for example), which plays that day's puzzles
@@ -162,7 +182,7 @@ function finishGame(game, result) {
     if (result?.missed) progress = progressStore.recordMisses(progress, game, playDay, result.missed);
   }
   progress = progressStore.recordFinishStats(progress, game, { firstTime });
-  progressStore.save(progress);
+  saveProgress();
   const hopped = progress.totalDays > before;
   updateHome();
   justHopped = hopped; // show the hop when the home screen comes back
@@ -194,7 +214,7 @@ let waitingGift = null;
 
 function keepSticker(sticker) {
   progress = progressStore.addSticker(progress, sticker.id, sticker.tier);
-  progressStore.save(progress);
+  saveProgress();
   waitingGift = null;
 }
 
@@ -562,7 +582,7 @@ function showHowTo(name, area) {
   card.append(make('h2', 'how-title', 'How to play'), ...how.map((line) => make('p', 'how-line', line)));
   card.append(button('button how-ok', 'Got it!', () => {
     progress = progressStore.markSeen(progress, name);
-    progressStore.save(progress);
+    saveProgress();
     card.remove();
     area.hidden = false;
   }));
@@ -609,7 +629,7 @@ function sessionFor(name, puzzle) {
     level: levelFor(name),
     setLevel(level) {
       progress = progressStore.setLevel(progress, name, level);
-      progressStore.save(progress);
+      saveProgress();
     },
   };
 }
@@ -705,7 +725,7 @@ VIEWS.stickers = document.querySelector('.app').appendChild(
 // A page with the last 4 weeks, which puzzles get played, and a way to
 // start over. Everything shown here is read from this phone only.
 VIEWS['grown-ups'] = document.querySelector('.app').appendChild(
-  makeScreen('grown-ups', { title: 'For Grown-Ups', legend: 'Everything here stays on this phone.' }));
+  makeScreen('grown-ups', { title: 'For Grown-Ups', legend: 'Everything here stays on this phone, unless you turn on sync.' }));
 
 function drawGrownUps() {
   const area = document.getElementById('game-grown-ups');
@@ -774,6 +794,8 @@ function drawGrownUps() {
   }
   area.append(list);
 
+  area.append(make('h2', 'gu-heading', 'Sync between devices'), syncSection());
+
   // Backup: progress lives only in this browser, which can clear it. A code
   // to copy somewhere safe, and a box to paste one back. Nothing is sent anywhere.
   area.append(make('h2', 'gu-heading', 'Backup'));
@@ -809,7 +831,9 @@ function drawGrownUps() {
     code.readOnly = false;
     code.hidden = false;
     restore.hidden = false;
-    backupNote.textContent = 'Paste a backup code. Restoring replaces the progress on this device.';
+    backupNote.textContent = sync.code()
+      ? 'Paste a backup code. With sync on, its progress is added to what is synced, not replaced.'
+      : 'Paste a backup code. Restoring replaces the progress on this device.';
     code.focus();
   });
   const backupButtons = make('div', 'button-row');
@@ -820,9 +844,10 @@ function drawGrownUps() {
   const ask = make('div', 'gu-confirm');
   ask.hidden = true;
   ask.append(
-    make('p', '', 'This clears the lily pads, the streak, the stickers, and this page on this phone. It can\'t be undone.'),
+    make('p', '', 'This clears the lily pads, the streak, the stickers, and this page on this phone, and turns sync off here. It can\'t be undone.'),
     button('lw-button', 'Cancel', () => { ask.hidden = true; startOver.hidden = false; }),
     button('lw-button gu-reset', 'Yes, start over', () => {
+      sync.turnOff(); // or the next sync would bring it all back
       progressStore.save(progressStore.emptyProgress());
       try { localStorage.removeItem(HALF_DONE_KEY); } catch { /* storage is off */ }
       location.hash = '';
@@ -831,6 +856,95 @@ function drawGrownUps() {
   );
   const startOver = button('lw-button gu-start-over', 'Start over…', () => { ask.hidden = false; startOver.hidden = true; });
   area.append(startOver, ask);
+}
+
+// Sync: one code per child. "Turn on sync" makes a new code; the other device
+// types it in. Progress on a device is added to the saved copy, never replaced.
+const SYNC_ABOUT = 'Keep Lily Pad Leap the same on another phone or iPad, and get the progress back if the app is ever deleted. Only progress is sent (puzzle days, levels, stickers, words to practice), never a name.';
+
+/** "just now", "5 minutes ago", "today at 3:10 PM". */
+function whenText(ms) {
+  const minutes = Math.round((Date.now() - ms) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+  const then = new Date(ms);
+  const time = then.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  if (dateKey(then) === today) return `today at ${time}`;
+  return `${then.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })} at ${time}`;
+}
+
+function syncSection() {
+  const box = make('div', 'gu-sync');
+  const status = liveMessage('gu-sync-status', '');
+
+  function draw() {
+    const code = sync.code();
+    if (!code) {
+      const entry = make('details', 'gu-sync-enter');
+      const field = make('input', 'gu-sync-field');
+      Object.assign(field, { type: 'text', autocomplete: 'off', spellcheck: false, placeholder: 'four words' });
+      field.setAttribute('autocapitalize', 'none');
+      field.setAttribute('autocorrect', 'off');
+      field.setAttribute('aria-label', 'Sync code');
+      const note = liveMessage('gu-level', '');
+      const use = button('lw-button', 'Use this code', async () => {
+        const typed = cleanCode(field.value);
+        if (!typed) { note.textContent = 'A sync code is four words, like maple otter cloud river.'; return; }
+        note.textContent = 'Syncing…';
+        const result = await sync.turnOn(typed);
+        if (result === 'offline') note.textContent = 'Saved, but the sync service couldn\'t be reached. It will try again when this device is online.';
+        drawGrownUps();
+      });
+      entry.append(make('summary', 'gu-sync-summary', 'I have a code from another device'),
+        make('p', 'gu-level', 'The progress on this device is added to it, never replaced.'), field, use, note);
+      box.replaceChildren(
+        make('p', 'gu-level', SYNC_ABOUT),
+        button('lw-button', 'Turn on sync', async () => { await sync.turnOn(); drawGrownUps(); }),
+        entry,
+      );
+      return;
+    }
+    const copy = button('lw-button', 'Copy the code', () => {
+      navigator.clipboard?.writeText(code.replaceAll('-', ' ')).then(() => { copy.textContent = 'Copied ✓'; }, () => {});
+    });
+    const off = make('div', 'gu-confirm');
+    off.hidden = true;
+    const offButton = button('lw-button', 'Turn off sync here…', () => { off.hidden = false; offButton.hidden = true; });
+    off.append(
+      make('p', '', 'The progress on this device stays, and so does the copy for your other devices. You can turn it on again with the same code.'),
+      button('lw-button', 'Cancel', () => { off.hidden = true; offButton.hidden = false; }),
+      button('lw-button', 'Turn off', () => { sync.turnOff(); drawGrownUps(); }),
+    );
+    const row = make('div', 'button-row');
+    row.append(copy, button('lw-button', 'Sync now', () => sync.syncNow()));
+    box.replaceChildren(
+      make('p', 'gu-level', 'Sync is on. This child\'s code:'),
+      make('p', 'gu-sync-code', code.replaceAll('-', ' ')),
+      make('p', 'gu-level', 'On the other device, open For Grown-Ups, then "I have a code from another device", and type these four words. Keep them in a note: they are the key to this progress.'),
+      status, row, offButton, off,
+    );
+    drawStatus();
+  }
+
+  function drawStatus() {
+    const state = sync.state();
+    const last = sync.lastSynced();
+    status.textContent = state === 'syncing' ? 'Syncing…'
+      : state === 'offline' ? 'Couldn\'t reach the sync service. It tries again when this device is online.'
+      : last ? `✓ Synced ${whenText(last)}` : 'Not synced yet.';
+  }
+
+  const stop = sync.onChange(() => { if (!box.isConnected) stop(); else if (sync.code()) drawStatus(); });
+  draw();
+  return box;
+}
+
+/** Progress came in from another device: draw what's showing again (not a puzzle: it picks it up when it finishes). */
+function redrawAfterSync() {
+  const current = location.hash.slice(1);
+  if (current === '') updateHome();
+  if (current === 'stickers') drawStickerBook(document.getElementById('game-stickers'), progress);
+  if (current === 'grown-ups' && !document.activeElement?.matches?.('input, textarea')) drawGrownUps();
 }
 
 // ---------- Moving between screens ----------
@@ -860,7 +974,7 @@ function show() {
     started.add(current);
     // For the grown-up page: opened today, and whether it was picked from outside the day's 5.
     progress = progressStore.recordOpen(progress, playDay, current, { chosen: !todaysPuzzles().includes(current) });
-    progressStore.save(progress);
+    saveProgress();
     startGame(current);
   } else {
     refitMaze(); // opened before, perhaps with the screen held the other way
@@ -888,6 +1002,11 @@ for (const type of ['gesturestart', 'gesturechange', 'touchmove']) document.addE
 window.addEventListener('hashchange', show);
 updateHome();
 show();
+
+// Sync when the app opens, when it comes back on screen, and when the connection returns.
+sync.syncNow();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.syncNow(); });
+window.addEventListener('online', () => sync.syncNow());
 
 // ---------- A new day ----------
 

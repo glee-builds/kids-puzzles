@@ -25,6 +25,7 @@ const FILES = [
   'src/app.js',
   'src/pond.js',
   'src/progress.js',
+  'src/sync.js',
   'src/seed.js',
   'src/sticker-book.js',
   'src/stickers.js',

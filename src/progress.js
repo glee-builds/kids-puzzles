@@ -294,6 +294,158 @@ export function load(storage = globalThis.localStorage) {
   return emptyProgress();
 }
 
+// ---------- Putting two devices' progress together (sync, src/sync.js) ----------
+//
+// Each device keeps playing on its own copy, so two copies can each hold days,
+// stickers and levels the other doesn't. mergeProgress puts them together so
+// nothing either one has is lost, and doing it again changes nothing:
+//   - finished: every day either one finished, with every game finished that day.
+//   - streak: the days in a row ending on the later lastDay, counted from the
+//     joined history (a copy whose run reaches further back carries its count on).
+//   - totalDays and plays: never less than either copy, plus the days only the
+//     other copy has.
+//   - stickers, shiny, rainbow: every sticker either one has.
+//   - results: each game's days from both, newest 10. levels: from the copy that
+//     played that game last (the higher level if they played it on the same day).
+//   - review: each item once, coming back at the sooner of the two times.
+//   - seen: every "How to play" card either one has read.
+//   - stats and misses: the larger count of the two, and the later day.
+
+/** The days in `finished` (a day-by-day history) on which `game` (or any game) was finished. */
+const daysOf = (finished = {}, game) =>
+  Object.keys(finished).filter((day) => (game ? (finished[day] || []).includes(game) : (finished[day] || []).length));
+
+/** Days in `all` that `copy` hasn't counted: missing from its history, and not older than the history it keeps. */
+function uncounted(copy, all, game) {
+  const mine = new Set(daysOf(copy.finished, game));
+  return all.filter((day) => !mine.has(day) && (!copy.lastDay || daysBetween(day, copy.lastDay) < KEEP_DAYS)).length;
+}
+
+/** The lists joined, each item once, in the order first seen. */
+const union = (...lists) => [...new Set(lists.flatMap((list) => list || []))];
+
+/** The last day `game` was played in `copy`'s results, or ''. */
+const lastPlayed = (copy, game) => (copy.results?.[game] || []).reduce((last, r) => (r.day > last ? r.day : last), '');
+
+/** Two copies of progress put together (see above). Either may be empty. Returns new progress. */
+export function mergeProgress(a = emptyProgress(), b = emptyProgress()) {
+  const copies = [{ ...emptyProgress(), ...a }, { ...emptyProgress(), ...b }];
+  const lastDay = copies.map((c) => c.lastDay).filter(Boolean).sort().pop() || null;
+
+  // Every finished day, kept for KEEP_DAYS like recordFinish does.
+  const finished = {};
+  for (const copy of copies) {
+    for (const [day, games] of Object.entries(copy.finished || {})) {
+      if (!games?.length || (lastDay && daysBetween(day, lastDay) >= KEEP_DAYS)) continue;
+      finished[day] = union(finished[day], games);
+    }
+  }
+  const days = daysOf(finished);
+
+  // The days in a row ending on lastDay.
+  let streak = 0;
+  let previous = null;
+  if (lastDay) {
+    const have = new Set(days);
+    let run = 0;
+    while (run < KEEP_DAYS && have.has(addDays(lastDay, -run))) run += 1;
+    streak = run;
+    for (const copy of copies) {
+      // A copy whose last day is inside this run carries its own count on from there.
+      const gap = copy.lastDay ? daysBetween(copy.lastDay, lastDay) : -1;
+      if (gap >= 0 && gap < run) streak = Math.max(streak, copy.streak + gap);
+    }
+    // previous: the latest day (and its streak) before lastDay, for catching up.
+    const before = copies.flatMap((c) => [c.previous, c.lastDay && c.lastDay < lastDay ? { day: c.lastDay, streak: c.streak } : null])
+      .filter((p) => p && p.day < lastDay)
+      .sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : x.streak - y.streak));
+    previous = before.pop() || null;
+  }
+
+  const totalDays = Math.max(...copies.map((c) => (c.totalDays || 0) + uncounted(c, days)));
+  const plays = {};
+  for (const game of union(...copies.map((c) => Object.keys(c.plays || {})).concat([Object.values(finished).flat()]))) {
+    const all = daysOf(finished, game);
+    plays[game] = Math.max(...copies.map((c) => (c.plays?.[game] || 0) + uncounted(c, all, game)));
+  }
+
+  const results = {};
+  const levels = {};
+  for (const game of union(...copies.map((c) => [...Object.keys(c.results || {}), ...Object.keys(c.levels || {})]))) {
+    const byDay = new Map();
+    for (const copy of copies) for (const r of copy.results?.[game] || []) if (!byDay.has(r.day)) byDay.set(r.day, r);
+    if (byDay.size) results[game] = [...byDay.values()].sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : 0)).slice(-RESULTS_KEPT);
+    const withLevel = copies.filter((c) => c.levels?.[game]);
+    if (withLevel.length) {
+      const pick = withLevel.reduce((best, c) => {
+        const [mine, theirs] = [lastPlayed(c, game), lastPlayed(best, game)];
+        return mine > theirs || (mine === theirs && c.levels[game].now > best.levels[game].now) ? c : best;
+      });
+      levels[game] = pick.levels[game];
+    }
+  }
+
+  const [first, second] = copies;
+
+  const review = {};
+  for (const game of union(...copies.map((c) => Object.keys(c.review || {})))) {
+    const byItem = new Map();
+    for (const copy of copies) {
+      for (const entry of copy.review?.[game] || []) {
+        const had = byItem.get(entry.item);
+        if (!had || entry.due < had.due) byItem.set(entry.item, entry);
+      }
+    }
+    review[game] = [...byItem.values()].slice(-REVIEW_KEPT);
+  }
+
+  const later = (x, y) => (!x ? y : !y ? x : x > y ? x : y);
+  const stats = {};
+  for (const game of union(...copies.map((c) => Object.keys(c.stats || {})))) {
+    const [x, y] = copies.map((c) => ({ ...NO_STATS, ...c.stats?.[game] }));
+    stats[game] = { opened: Math.max(x.opened, y.opened), chosen: Math.max(x.chosen, y.chosen), finished: Math.max(x.finished, y.finished), replays: Math.max(x.replays, y.replays), day: later(x.day, y.day) };
+  }
+
+  const misses = {};
+  for (const game of union(...copies.map((c) => Object.keys(c.misses || {})))) {
+    const counts = {};
+    for (const copy of copies) {
+      for (const [item, { count, last }] of Object.entries(copy.misses?.[game] || {})) {
+        counts[item] = { count: Math.max(counts[item]?.count || 0, count), last: later(counts[item]?.last, last) };
+      }
+    }
+    misses[game] = Object.fromEntries(Object.entries(counts)
+      .sort(([, a], [, b]) => b.count - a.count || (b.last > a.last ? 1 : b.last < a.last ? -1 : 0))
+      .slice(0, MISSES_KEPT));
+  }
+
+  return {
+    ...second,
+    ...first,
+    streak,
+    totalDays,
+    lastDay,
+    previous,
+    finished,
+    plays,
+    stickers: union(first.stickers, second.stickers),
+    shiny: union(first.shiny, second.shiny),
+    rainbow: union(first.rainbow, second.rainbow),
+    results,
+    levels,
+    review,
+    seen: union(first.seen, second.seen),
+    stats,
+    misses,
+  };
+}
+
+/** The day `count` days after "YYYY-MM-DD" `day` (before, if count is below 0). */
+export function addDays(day, count) {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + count)).toISOString().slice(0, 10);
+}
+
 // A backup is the saved progress as one line of letters and numbers, so it
 // survives being pasted into a note or a message (quotes there can turn curly).
 const BACKUP_START = 'lilypad2:';
