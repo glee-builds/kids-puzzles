@@ -1,6 +1,6 @@
-# kids-puzzles (Lily Pad)
+# kids-puzzles (Lily Pad Leap)
 
-**Lily Pad** is the name players see. The repo and web address stay `kids-puzzles`.
+**Lily Pad Leap** is the name players see (it was Lily Pad until 2026-12-05). The repo, web address, saved progress, and backup codes stay `kids-puzzles` and `lilypad`, so nothing a player has saved changes.
 
 A daily puzzle app for a young reader (about 2nd to 3rd grade), played on a parent's phone. Each day serves a short set of puzzles (5 to 10 minutes) mixing word games with number puzzles and mazes, plus a streak counter for coming back each day. It is a plain HTML, CSS, and JavaScript web app with no framework, no build step, no accounts, and no network requests. Puzzles are generated in the browser from today's date, and progress is saved on the phone.
 
