@@ -9,6 +9,10 @@
 // From level 2, one of the day's words has an ending (hopping, smiled,
 // cried): at level 2 it is the middle round ("hop + ?": ping, ing, or eing),
 // and at level 3 it is the word to spell in full.
+// Level 4 adds a 3rd grade word each day (entries with grade3: true: silent
+// letters, soft c and g, -tch and -dge, prefixes and suffixes, two-part
+// words, -le endings, compound words). It is the word to spell in full,
+// and the word with an ending goes back to the middle round.
 // Every round has a sentence with a blank, and "Hear it" says the word
 // with the phone's own built-in voice (no internet needed; see src/voice.js).
 
@@ -22,7 +26,11 @@ export const MAX_TRIES = 3; // tries to spell the whole word before it's shown
 
 /** The words for a day number (days since a fixed start date). */
 export const wordsForDay = (words, dayNumber) =>
-  dealForDay(words.filter((entry) => !entry.ending), WORDS_PER_DAY, dayNumber, 'spell-it');
+  dealForDay(words.filter((entry) => !entry.ending && !entry.grade3), WORDS_PER_DAY, dayNumber, 'spell-it');
+
+/** The 3rd grade word for a day number (used at level 4). */
+export const grade3ForDay = (words, dayNumber) =>
+  dealForDay(words.filter((entry) => entry.grade3), 1, dayNumber, 'spell-it-grade3')[0];
 
 /** The word with an ending for a day number (used from level 2). */
 const endingForDay = (words, dayNumber) =>
@@ -68,11 +76,23 @@ export function generate(seed, words, dayNumber, review = [], level = 1) {
   // From level 2, a word with an ending takes the middle word's place.
   const ending = level >= 2 ? endingForDay(words, dayNumber) : null;
   if (ending) today = [today[0], ending, today[2]];
+  // Level 4: the 3rd grade word is the one to spell, after the ending's round.
+  const grade3 = level >= 4 ? grade3ForDay(words, dayNumber) : null;
+  if (grade3) today = [today[0], ending, grade3];
   // Words missed a few days ago (`review`) come back in place of today's
-  // last words, up to 2 of them.
+  // last words, up to 2 of them (at level 4, only the first word's place).
   const back = review.map((word) => words.find((entry) => entry.word === word))
-    .filter((entry) => entry && !today.includes(entry)).slice(0, 2);
-  today = [...today.slice(0, today.length - back.length), ...back];
+    .filter((entry) => entry && !today.includes(entry)).slice(0, grade3 ? 1 : 2);
+  today = grade3 ? [back[0] || today[0], ending, grade3] : [...today.slice(0, today.length - back.length), ...back];
+  if (grade3) {
+    return {
+      rounds: [
+        { kind: 'pick', word: today[0].word, sentence: today[0].sentence, why: today[0].why, choices: random.shuffle([today[0].word, ...today[0].misspellings]) },
+        { kind: 'sound', word: ending.word, sentence: ending.sentence, why: ending.why, blanked: ending.blanked, shape: ending.shape, options: random.shuffle(ending.options), correct: ending.correct },
+        { kind: 'spell', word: grade3.word, sentence: grade3.sentence, why: grade3.why },
+      ],
+    };
+  }
   // The middle round is about a sound (or an ending). At level 2 that's
   // the word with an ending; at level 3 that word is spelled in full.
   const spellEnding = level >= 3 && ending && today.includes(ending);
