@@ -251,6 +251,55 @@ export function recordMisses(progress, game, day, missed = []) {
   return { ...progress, misses: { ...progress.misses, [game]: Object.fromEntries(kept) } };
 }
 
+// ---------- For the grown-up page: favorites, misses, hard puzzles ----------
+
+/**
+ * The puzzles picked most, from `stats`: replays first (a replay gives no
+ * gift, so it is the clearest sign of a favorite), then days chosen from
+ * outside the day's 5. Only puzzles with at least one of either. Most first.
+ */
+export function picksMost(progress, limit = 5) {
+  return Object.entries(progress.stats || {})
+    .map(([game, s]) => ({ game, replays: s.replays || 0, chosen: s.chosen || 0 }))
+    .filter((row) => row.replays + row.chosen > 0)
+    .sort((a, b) => b.replays - a.replays || b.chosen - a.chosen || a.game.localeCompare(b.game))
+    .slice(0, limit);
+}
+
+/**
+ * The words and facts missed on the most days, from every puzzle. `practicing`
+ * says it is still on the review list; otherwise it has since gone well.
+ */
+export function mostMissed(progress, limit = 5) {
+  const rows = [];
+  for (const [game, items] of Object.entries(progress.misses || {})) {
+    const coming = (progress.review?.[game] || []).map((entry) => entry.item);
+    for (const [item, { count, last }] of Object.entries(items)) {
+      rows.push({ game, item, count, last, practicing: coming.includes(item) });
+    }
+  }
+  return rows
+    .sort((a, b) => b.count - a.count || (b.last > a.last ? 1 : b.last < a.last ? -1 : 0))
+    .slice(0, limit);
+}
+
+const HARD_MIN_DAYS = 3; // a puzzle needs this many days played before it can be called hard
+
+/**
+ * The puzzles with the most hard days among their last 10, with at least
+ * 2 hard days and 3 days played. `played` says how many puzzles had enough
+ * days to judge at all, so "nothing hard" can be told from "too soon".
+ */
+export function hardestLately(progress, limit = 3) {
+  const judged = Object.entries(progress.results || {}).filter(([, list]) => list.length >= HARD_MIN_DAYS);
+  const hard = judged
+    .map(([game, list]) => ({ game, hard: list.filter((r) => r.score === 'hard').length, days: list.length }))
+    .filter((row) => row.hard >= 2)
+    .sort((a, b) => b.hard / b.days - a.hard / a.days || b.hard - a.hard || a.game.localeCompare(b.game))
+    .slice(0, limit);
+  return { played: judged.length, hard };
+}
+
 /** Remember that a puzzle's "How to play" card was read. Returns new progress. */
 export function markSeen(progress, game) {
   const seen = progress.seen || [];

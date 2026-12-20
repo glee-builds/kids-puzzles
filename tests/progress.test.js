@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   emptyProgress, daysBetween, recordFinish, currentStreak, isFinished, addSticker, rate, recordResult, levelOf, trend, recordReview, dueItems, weekSummary, itemsThisWeek, RESULTS_KEPT, load, save, STORAGE_KEY, KEEP_DAYS, toBackup, fromBackup,
-  recordOpen, recordFinishStats, recordMisses,
+  recordOpen, recordFinishStats, recordMisses, picksMost, mostMissed, hardestLately,
 } from '../src/progress.js';
 
 // A stand-in for the browser's localStorage, so tests run in Node.
@@ -404,4 +404,45 @@ test('a save from before stats and misses loads with empty ones, and they surviv
   const q = recordMisses(recordOpen(p, '2026-11-29', 'maze', { chosen: true }), 'spell-it', '2026-11-29', ['ship']);
   assert.deepEqual(fromBackup(toBackup(q)).stats, q.stats);
   assert.deepEqual(fromBackup(toBackup(q)).misses, q.misses);
+});
+
+test('picksMost ranks replays first, then days chosen, and leaves out puzzles with neither', () => {
+  let p = emptyProgress();
+  p = recordOpen(p, '2026-12-01', 'maze', { chosen: true });
+  p = recordOpen(p, '2026-12-02', 'maze', { chosen: true });
+  p = recordOpen(p, '2026-12-01', 'spell-it');
+  p = recordFinishStats(p, 'frog-dice', { firstTime: false });
+  p = recordOpen(p, '2026-12-01', 'word-guess');
+  assert.deepEqual(picksMost(p).map((r) => r.game), ['frog-dice', 'maze']);
+  assert.deepEqual(picksMost(emptyProgress()), []);
+});
+
+test('mostMissed ranks across puzzles and says which are still being practiced', () => {
+  let p = recordMisses(emptyProgress(), 'spell-it', '2026-12-01', ['ship', 'frog']);
+  p = recordMisses(p, 'spell-it', '2026-12-03', ['ship']);
+  p = recordMisses(p, 'bug-groups', '2026-12-04', ['3x4']);
+  p = recordReview(p, 'bug-groups', 100, { practiced: ['3x4'], missed: ['3x4'] });
+  const rows = mostMissed(p);
+  assert.deepEqual(rows.map((r) => r.item), ['ship', '3x4', 'frog']);
+  assert.equal(rows[0].count, 2);
+  assert.equal(rows[1].practicing, true);
+  assert.equal(rows[0].practicing, false);
+  assert.equal(mostMissed(p, 1).length, 1);
+});
+
+test('hardestLately needs 3 days played and 2 hard ones, and tells too soon from nothing hard', () => {
+  const day = (d, score) => ({ day: `2026-12-${String(d).padStart(2, '0')}`, score, level: 1 });
+  assert.deepEqual(hardestLately(emptyProgress()), { played: 0, hard: [] });
+  const p = {
+    ...emptyProgress(),
+    results: {
+      'bug-groups': [day(1, 'hard'), day(2, 'hard'), day(3, 'ok')],
+      'spell-it': [day(1, 'hard'), day(2, 'easy'), day(3, 'hard'), day(4, 'easy'), day(5, 'easy')],
+      maze: [day(1, 'easy'), day(2, 'easy'), day(3, 'easy')],
+      'word-guess': [day(1, 'hard'), day(2, 'hard')],
+    },
+  };
+  const { played, hard } = hardestLately(p);
+  assert.equal(played, 3);
+  assert.deepEqual(hard.map((r) => [r.game, r.hard, r.days]), [['bug-groups', 2, 3], ['spell-it', 2, 5]]);
 });
