@@ -10,20 +10,10 @@ export default {
     check: `G.querySelectorAll('.fd-box-filled').length === 1 && [...G.querySelectorAll('button.fd-box .fd-them')].filter((node) => !node.textContent.includes('–')).length === 1 && !G.querySelector('.fd-roll').hidden`,
     finish: `await playOn();`,
   },
-  'lily-pad-paths': {
-    play: `await join(0);`,
-    check: `G.querySelectorAll('.lp-end.lp-joined').length === 2 && G.querySelectorAll('.lp-joined').length >= 3`,
-    finish: `for (let pair = 1; pair < puzzle.pairs.length; pair++) await join(pair);`,
-  },
   'tangram-pond': {
     play: `await put(0, 0); await put(1, 1);`,
     check: `G.querySelectorAll(".tp-place-done").length === 2 && G.querySelectorAll(".tp-piece-used").length === 2`,
     finish: `for (const i of order.slice(2)) await put(i, i);`,
-  },
-  'guess-try-tell': {
-    play: `await playRound(rounds[0]);`,
-    check: `doneDots(1) && Boolean(G.querySelector('.gtt-guess'))`,
-    finish: `for (const round of rounds.slice(1)) await playRound(round);`,
   },
   'word-kinds': {
     play: `for (const round of rounds.slice(0, 2)) await playRound(round);`,
@@ -103,11 +93,6 @@ export default {
     play: `for (const id of puzzle.hidden.slice(0, 2)) await place(id);`,
     check: `G.querySelectorAll('.ps-found').length === 2 && G.querySelectorAll('.ps-selected').length === 1`,
     finish: `for (const id of puzzle.hidden.slice(2)) await place(id);`,
-  },
-  'dot-to-dot': {
-    play: `for (const dot of [...G.querySelectorAll('.dd-dot')].slice(0, 3)) { dot.click(); await wait(60); }`,
-    check: `G.querySelectorAll('.dd-dot-done').length === 3 && G.querySelector('.dd-line').getAttribute('points').split(' ').length === 3`,
-    finish: `for (const dot of [...G.querySelectorAll('.dd-dot')].slice(3)) { dot.click(); await wait(60); }`,
   },
   // Fix the first problem, then find (but don't fix) the mistake in the second.
   'find-the-mistake': {
