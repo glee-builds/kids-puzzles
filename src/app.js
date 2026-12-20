@@ -398,7 +398,7 @@ const GAMES = {
     art: '<span class="house-art"><span class="house-art-roof"></span><span class="house-art-body"><span></span><span></span></span></span>',
   },
   'find-the-mistake': {
-    title: 'Find the Mistake', kind: 'numbers', legend: 'The frog got one step wrong. Find it and fix it!',
+    title: 'Find the Mistake', kind: 'numbers', legend: 'The frog got one step wrong. Find it and fix it!', levels: 2, data: () => [levelFor('find-the-mistake')],
     how: ["The frog made one mistake.", "Tap the step that is wrong, then fix it."],
     art: '<span class="oops-art"><span>3+4=8</span><span class="oops-mark">✗</span></span>',
   },

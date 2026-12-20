@@ -6,7 +6,7 @@ import { seedFor } from '../src/seed.js';
 import { everyDay, dayKey, assertValid } from './helpers.js';
 import {
   generate, verify, start, check, next, hint, lines, questionAnswer, current,
-  PROBLEMS, MAX_TRIES, ORDER,
+  PROBLEMS, MAX_TRIES, ORDER, BIG_ORDER,
 } from '../src/games/find-the-mistake.js';
 
 const seedForDay = (key) => seedFor(key, 'find-the-mistake');
@@ -120,4 +120,47 @@ test('fixing all four problems wins', () => {
     state = next(state);
   }
   assert.equal(state.status, 'won');
+});
+
+// --- level 2: 3-digit problems ---
+
+test('level 2: every day for two years makes 4 valid 3-digit problems, each with exactly one mistake', () => {
+  for (let day = 0; day < 730; day++) {
+    const puzzle = generate(seedForDay(dayKey(day)), 2);
+    const result = verify(puzzle);
+    assert.ok(result.ok, `${dayKey(day)}: ${result.problems.join('; ')}`);
+    assert.deepEqual(puzzle.problems.map((p) => p.kind), BIG_ORDER);
+    for (const p of puzzle.problems) {
+      assert.ok(p.question[0] >= 100 && p.question[2] >= 100, p.question.join(' '));
+      assert.ok(questionAnswer(p) < 1000);
+    }
+  }
+});
+
+test('level 2: a regrouping step is off by the ten kids really lose or gain', () => {
+  let lost = 0;
+  let flipped = 0;
+  for (let day = 0; day < 730; day++) {
+    for (const p of generate(seedForDay(dayKey(day)), 2).problems) {
+      const { left, op, right } = lines(p, true)[p.mistake];
+      if (op === '+' && (left % 10) + (right % 10) >= 10) { assert.equal(p.delta, -10); lost++; }
+      if (op === '−' && right % 10 > left % 10) { assert.equal(p.delta, 10); flipped++; }
+    }
+  }
+  assert.ok(lost > 200 && flipped > 200, `${lost} ${flipped}`);
+});
+
+test('level 1 days are the same as before levels were added', () => {
+  assert.deepEqual(generate(seedForDay('2026-11-08')), generate(seedForDay('2026-11-08'), 1));
+  assert.deepEqual(generate(seedForDay('2026-11-08')).problems.map((p) => p.kind), ORDER);
+});
+
+test('level 2 hints talk about hundreds and regrouping', () => {
+  const at = (problem, fixMisses) => ({ ...start({ problems: [problem] }), phase: 'fix', fixMisses });
+  const hundreds = { kind: 'placeAdd', question: [345, '+', 278], steps: [[300, '+', 200], [40, '+', 70], [5, '+', 8], [{ step: 0 }, '+', { step: 1 }], [{ step: 3 }, '+', { step: 2 }]], mistake: 0, delta: 100 };
+  assert.match(hint(at(hundreds, 1)), /3 hundreds \+ 2 hundreds/);
+  const hops = { kind: 'hopAdd', question: [456, '+', 237], steps: [[456, '+', 200], [{ step: 0 }, '+', 30], [{ step: 1 }, '+', 7]], mistake: 2, delta: -10 };
+  assert.match(hint(at(hops, 1)), /The ones make a new ten: 6 \+ 7 = 13/);
+  const crossing = { kind: 'hopSubtract', question: [645, '−', 238], steps: [[645, '−', 200], [{ step: 0 }, '−', 30], [{ step: 1 }, '−', 8]], mistake: 2, delta: 10 };
+  assert.match(hint(at(crossing, 1)), /crosses a ten: 415 − 5 = 410, then take 3 more/);
 });
