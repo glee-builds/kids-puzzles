@@ -66,11 +66,6 @@ export default {
       await tapUntilRight('.sh-choice'); await next();
     }`,
   },
-  'place-value': {
-    play: `for (let round = 0; round < 2; round++) await playRound();`,
-    check: `doneDots(2)`,
-    finish: `for (let round = 0; round < 2; round++) await playRound();`,
-  },
   'hoop-shots': {
     play: `const court = G.querySelector('.hs-court');
     const score = () => G.querySelector('.hs-score').textContent;
@@ -87,11 +82,6 @@ export default {
     const shoot = async (go) => { const before = score() + said(); go(); for (let i = 0; i < 80 && score() + said() === before; i++) await wait(100); };
     const enter = () => court.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       for (let shot = 0; shot < 12 && !G.classList.contains('finished'); shot++) await shoot(enter);`,
-  },
-  'pattern-train': {
-    play: `for (let train = 0; train < 2; train++) { await tapUntilRight('.pt-choice'); await next(); }`,
-    check: `doneDots(2)`,
-    finish: `for (let train = 0; train < 2; train++) { await tapUntilRight('.pt-choice'); await next(); }`,
   },
   'fraction-pizza': {
     play: `for (const round of rounds.slice(0, 2)) await playRound(round);`,

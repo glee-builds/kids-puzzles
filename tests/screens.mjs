@@ -266,9 +266,6 @@ const PLAYS = {
       G.querySelector('.sh-check').click(); await wait();
       await tapUntilRight('.sh-choice'); await next();
     }`,
-  'place-value': `
-        G.querySelector('.pv-check')?.click(); await wait(); // a wrong answer first: no blocks yet (level 1 starts with a "build" round)
-    for (let round = 0; round < 4; round++) await playRound();`,
   'hoop-shots': `
     const court = G.querySelector('.hs-court');
     const score = () => G.querySelector('.hs-score').textContent;
@@ -283,8 +280,6 @@ const PLAYS = {
     if (score() !== '0 of 20') throw new Error('a short flick should miss');
     // Then the keyboard's starting shot, which scores 2, until 20.
     for (let shot = 0; shot < 12 && !G.classList.contains('finished'); shot++) await shoot(enter);`,
-  'pattern-train': `
-    for (let train = 0; train < 4; train++) { await tapUntilRight('.pt-choice'); await next(); }`,
   'fraction-pizza': `
     G.querySelector('.fp-check')?.click(); await wait(); // a wrong answer first, if round 1 is a "make" round
     for (const round of rounds) await playRound(round);`,
@@ -299,7 +294,6 @@ const PLAYS = {
     dots.at(-1).click(); await wait(60); // a wrong dot first
     for (const dot of dots) { dot.click(); await wait(60); }`,
   'magic-square': fillBlanks('magic-square'),
-  'number-pyramid': fillBlanks('number-pyramid'),
   'number-line': `
     const game = await import('/src/games/number-line.js');
     const spots = game.positions(game.generate(seed.seedFor(today, 'number-line')));
@@ -370,18 +364,6 @@ const PLAYS = {
       else await tapUntilRight('.sp-choice');
       await next();
     }`,
-  'end-marks': `
-    for (let round = 0; round < 3; round++) { await tapUntilRight('.em-mark'); await next(); }
-    for (let tries = 0; tries < 3; tries++) {            // three misses: the answer is shown
-      G.querySelector('.em-spot:not(:disabled)')?.click();
-      G.querySelector('.em-check')?.click(); await wait();
-      G.querySelector('.em-spot-on:not(:disabled)')?.click();
-    }
-    await next();
-    for (let tries = 0; tries < 3 && G.querySelector('.em-check'); tries++) {
-      for (const line of G.querySelectorAll('.em-line')) line.querySelector('button').click();
-      G.querySelector('.em-check').click(); await wait();
-    }`,
 };
 
 // After the celebration card of a played puzzle: open the gift, close the
@@ -400,21 +382,11 @@ const AFTERS = {
 // Short pokes at puzzles that aren't played to the end: do something a
 // player might, and let the error check catch a crash.
 const POKES = {
-  // Change each letter of the first word to q, x, and z: most are not words,
-  // which makes the ladder wiggle and say so.
-  'word-ladder': `
-    for (const letter of 'qxz') {
-      for (let k = 0; k < 3; k++) {
-        G.querySelectorAll('button.wl-tile')[k]?.click(); await wait(40);
-        key(letter); await wait(60);
-      }
-    }
-    if (!message()) throw new Error('typing letters did nothing');`,
 };
 
 // The puzzles that have levels. Each is also opened at its top level.
 // (A saved level above a puzzle's top is treated as its top.)
-const TOP_LEVELS = ['guess-try-tell', 'lily-pad-paths', 'word-kinds', 'word-builder', 'shop-change', 'number-detective', 'share-it-out', 'place-value', 'pattern-train', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'clock-time', 'coin-count', 'letter-scramble', 'word-search', 'spell-it', 'end-marks', 'number-pyramid', 'magic-square', 'fact-families', 'bug-groups', 'garden-rows'];
+const TOP_LEVELS = ['guess-try-tell', 'lily-pad-paths', 'word-kinds', 'word-builder', 'shop-change', 'number-detective', 'share-it-out', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'clock-time', 'coin-count', 'word-search', 'spell-it', 'magic-square', 'fact-families', 'bug-groups', 'garden-rows'];
 
 // Half-done puzzles: `play` plays part of a puzzle; then the page is
 // loaded again and `check` must be true: the puzzle picked up where it
@@ -435,7 +407,6 @@ const RESUMES = {
   'spell-it': { play: `await tapUntilRight('.sp-choice'); await next();`, check: `doneDots(1)` },
   'math-mix-ups': { play: `G.querySelector('.mm-heat-2').click(); await wait(); await tapUntilRight('.mm-choice'); await next();`, check: `doneDots(1) && G.querySelector('.mm-heat-on').textContent.includes('Spicy')` },
   'graph-it': { play: `await tapUntilRight('.gi-choice'); await next();`, check: `doneDots(1) && Boolean(G.querySelector('.gi-check'))` },
-  'end-marks': { play: `await tapUntilRight('.em-mark'); await next(); await tapUntilRight('.em-mark'); await next();`, check: `doneDots(2)` },
   'clock-time': {
     play: `for (let clock = 0; clock < 3; clock++) { await tapUntilRight('.ct-choice'); await next(); }`,
     check: `doneDots(3)`,
@@ -470,7 +441,6 @@ const RESUMES = {
 const EXPECTED = {
   'number-line': 'easy',   // every answer right the first time
   'mystery-word': 'hard',  // never found: the word is shown
-  'end-marks': 'hard',     // two rounds are shown after 3 misses
   'coin-count': 'ok',      // two misses, no totals shown
   'frog-dice': 'ok',       // one wrong total at the end, none shown
 };

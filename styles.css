@@ -139,15 +139,10 @@ button {
 
 /* A centered row of answer buttons. */
 .grp-choices,
-.em-marks,
 .ct-choices,
 .fp-choices,
-.pt-choices,
 .gi-choices,
-.ls-boxes,
-.ls-tray,
-.ps-picks,
-.pv-choices {
+.ps-picks {
   display: flex;
   justify-content: center;
   gap: 10px;
@@ -164,14 +159,11 @@ button {
 
 /* The question above it, for the puzzles whose question is one line of text. */
 .sp-question,
-.em-question,
 .ct-question,
 .fp-question,
-.pt-question,
 .cc-question,
 .mm-ask,
 .gi-ask,
-.pv-question,
 .sh-question,
 .sc-question,
 .wb-question {
@@ -299,7 +291,7 @@ button {
 }
 
 /* A finished game fades its controls. */
-.finished :is(.np-pad, .wg-keyboard, .hint-button, .ls-buttons) {
+.finished :is(.np-pad, .wg-keyboard, .hint-button) {
   opacity: 0.5;
   pointer-events: none;
 }
@@ -690,53 +682,6 @@ button {
   color: var(--white);
 }
 
-.ladder-art {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 6px;
-  border-left: 3px solid var(--words);
-  border-right: 3px solid var(--words);
-}
-
-.ladder-art span {
-  font-size: 0.8rem;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: 0.08em;
-}
-
-.ladder-art b {
-  color: var(--words-ink);
-}
-
-.bricks {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.brick-row {
-  display: flex;
-  gap: 4px;
-}
-
-.brick-row span {
-  width: 30px;
-  height: 26px;
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  background: var(--go);
-  color: var(--white);
-  font-weight: 800;
-}
-
-.brick-row:first-child span {
-  background: var(--here);
-}
-
 .square-art {
   display: grid;
   grid-template-columns: repeat(3, 17px);
@@ -767,144 +712,6 @@ button {
 /* Maze 2's card: the same picture, the other way round. */
 .maze-art-2 {
   transform: scaleX(-1);
-}
-
-/* ---------- Letter Scramble ---------- */
-
-.scramble-art {
-  display: flex;
-  gap: 3px;
-}
-
-.scramble-art span {
-  width: 20px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: 5px;
-  background: var(--elsewhere);
-  color: var(--white);
-  font-size: 0.95rem;
-  font-weight: 800;
-}
-
-.scramble-art span:nth-child(2) { transform: rotate(-10deg); }
-.scramble-art span:nth-child(3) { transform: rotate(8deg); }
-
-/* The day's words along the top: dots until spelled. */
-.ls-found {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin: 2px 0 6px;
-}
-
-.ls-found-word {
-  min-width: 52px;
-  padding: 4px 8px;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  text-align: center;
-  font-weight: 800;
-  text-transform: uppercase;
-  color: var(--muted);
-  letter-spacing: 0.08em;
-}
-
-.ls-found-now {
-  border-color: var(--text);
-  color: var(--text);
-}
-
-.ls-found-done {
-  border-color: var(--here);
-  background: var(--here);
-  color: var(--white);
-}
-
-.ls-boxes {
-  margin: auto 0 0;
-}
-
-.ls-tray {
-  margin: 28px 0 0;
-}
-
-.ls-box,
-.ls-tile,
-.ls-ghost {
-  width: min(64px, calc((100vw - 72px) / 5)); /* 5 letters still fit a small phone */
-  height: 72px;
-  border-radius: 12px;
-  font: inherit;
-  font-size: 2.2rem;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.ls-box {
-  position: relative;
-  border: 3px dashed var(--muted);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.ls-box-filled {
-  border: 3px solid var(--text);
-  background: var(--surface);
-}
-
-/* In the right place: green with a check, never color alone. */
-.ls-box-locked {
-  border-color: var(--here);
-  background: var(--here);
-  color: var(--white);
-}
-
-.ls-box-locked::after {
-  content: "✓";
-  position: absolute;
-  top: 2px;
-  right: 5px;
-  font-size: 0.9rem;
-}
-
-.ls-tile {
-  border: none;
-  background: var(--elsewhere);
-  color: var(--white);
-  touch-action: none; /* dragging a letter must not scroll the page */
-  cursor: grab;
-}
-
-/* A letter that is in a box (or being dragged) leaves a dashed gap. */
-.ls-tile-used,
-.ls-tile-lifted {
-  background: transparent;
-  color: transparent;
-  outline: 3px dashed var(--border);
-  outline-offset: -3px;
-}
-
-.ls-tile:disabled:not(.ls-tile-used) {
-  opacity: 0.6;
-}
-
-.ls-ghost {
-  background: var(--elsewhere);
-  color: var(--white);
-}
-
-.ls-message {
-  min-height: 2.6em;
-  margin: 20px 0 auto; /* right under the letters; buttons at the bottom */
-}
-
-.ls-buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
 }
 
 /* ---------- Maze ---------- */
@@ -1102,114 +909,6 @@ button {
   color: var(--here);
   text-decoration: none;
   display: inline-block;
-}
-
-/* ---------- Word Ladder ---------- */
-
-.wl-goal {
-  margin: 4px 0 6px;
-  text-align: center;
-  font-size: 1.2rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: var(--words-ink);
-}
-
-/* The ladder: rails on both sides, one word per rung. Scrolls if the
-   player takes a long way round. */
-.wl-rungs {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto;
-  padding: 4px 14px;
-  border-left: 4px solid var(--bank);
-  border-right: 4px solid var(--bank);
-}
-
-.wl-rung {
-  display: flex;
-  gap: 4px;
-}
-
-.wl-tile {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  font-size: 1.2rem;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-/* The letter that changed on this step. */
-.wl-tile-new {
-  border-color: var(--words);
-  color: var(--words-ink);
-}
-
-.wl-rung-start .wl-tile {
-  background: var(--words);
-  border-color: var(--words);
-  color: var(--white);
-}
-
-/* The end word wears a star in the tile border color. */
-.wl-rung-end .wl-tile {
-  border-color: var(--star);
-  border-width: 3px;
-}
-
-.wl-rung-end::after {
-  content: "★";
-  align-self: center;
-  margin-left: 4px;
-  color: var(--star);
-}
-
-.wl-rung-empty .wl-tile {
-  border-style: dashed;
-  background: transparent;
-}
-
-/* The word to change: big tiles to tap. */
-.wl-tile-big {
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  font: inherit;
-  font-size: 1.6rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  color: var(--text);
-  cursor: pointer;
-}
-
-/* The picked letter: purple with a raised outline, so it's not color alone. */
-.wl-tile-picked {
-  background: var(--words);
-  border-color: var(--words);
-  color: var(--white);
-  box-shadow: 0 0 0 3px var(--text);
-}
-
-.wl-message {
-  min-height: 2.6em;
-  margin: 8px 0;
-  font-size: 1rem;
-}
-
-.wl-keyboard .wg-key {
-  height: 48px;
 }
 
 /* ---------- For grown-ups ---------- */
@@ -1916,32 +1615,7 @@ button {
   box-shadow: 0 0 0 4px var(--star);
 }
 
-/* ---------- Number Pyramid ---------- */
-
-.np-pyramid {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin: auto 0;
-}
-
-.np-row {
-  display: flex;
-  gap: 8px;
-}
-
-.np-brick {
-  width: clamp(64px, 19vw, 80px);
-  height: clamp(48px, 7.5dvh, 60px);
-  border: 2px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 1.5rem;
-  font-weight: 800;
-}
+/* ---------- Number boards (Magic Square) and the number pad ---------- */
 
 .np-given {
   background: var(--bg);
@@ -2794,7 +2468,6 @@ button.fs-word {
   font-weight: 800;
 }
 
-
 /* ---------- Bug Groups (Garden Rows uses these too) ---------- */
 /* Orange (--numbers-ink) is always how many groups; teal (--size-ink) is
    always how many in each group, in the pictures and in the facts. */
@@ -3169,146 +2842,6 @@ button.gr-row {
   background: var(--surface);
   color: var(--words-ink);
   border: 2px solid var(--words);
-}
-
-/* ---------- End Marks ---------- */
-/* Right answers use .grp-right (a teal ring and a check mark). */
-
-.em-question { margin-bottom: 8px; }
-
-.em-stage { gap: 12px; }
-
-.em-sentence {
-  margin: 6px 0;
-  font-size: 1.4rem;
-  line-height: 1.5;
-  text-align: center;
-}
-
-/* The empty spot at the end of a sentence, then the mark that fills it. */
-.em-end {
-  display: inline-block;
-  min-width: 22px;
-  margin-left: 2px;
-  border-bottom: 3px solid var(--words-ink);
-  color: var(--words-ink);
-  font-weight: 800;
-  text-align: center;
-}
-
-.em-end-done { border-color: transparent; }
-
-.em-mark {
-  width: 92px;
-  min-height: 72px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.1;
-}
-
-.em-mark b { font-size: 2rem; }
-
-.em-mark small {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.em-mark-small {
-  width: 52px;
-  min-height: 48px;
-}
-
-.em-mark-small b { font-size: 1.6rem; }
-
-.em-picked {
-  border-color: var(--words-ink);
-  box-shadow: 0 0 0 2px var(--words-ink);
-}
-
-/* Stuck-together sentences: words with a tap spot between each pair. */
-.em-run {
-  margin: 0;
-  font-size: 1.3rem;
-  line-height: 2.4;
-  text-align: center;
-}
-
-.em-spot {
-  display: inline-block;
-  width: 30px; /* narrow, to keep the words together, but tall to tap */
-  height: 44px;
-  margin: 0 2px;
-  padding: 0;
-  vertical-align: middle;
-  border: 2px dashed var(--border);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--words-ink);
-  font: inherit;
-  font-weight: 800;
-  line-height: 38px;
-  cursor: pointer;
-}
-
-/* A chosen spot: a solid line and a bar, not color alone. */
-.em-spot-on {
-  border-style: solid;
-  border-color: var(--words-ink);
-}
-
-.em-spot-last { cursor: default; }
-
-.em-check { width: 100%; }
-
-.em-line {
-  width: 100%;
-  padding: 6px 8px;
-  border: 2px solid transparent;
-  border-radius: 12px;
-}
-
-.em-line-text {
-  margin: 0 0 4px;
-  font-size: 1.15rem;
-  text-align: center;
-}
-
-.em-marks-small { gap: 8px; }
-
-/* A sentence with the right mark: a teal ring and a check. */
-.em-line-right {
-  position: relative;
-  border-color: var(--here);
-}
-
-.em-line-right::after {
-  content: "✓";
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  color: var(--here);
-  font-weight: 800;
-}
-
-/* Home card art: the three end marks. */
-.marks-art {
-  display: flex;
-  gap: 4px;
-}
-
-.marks-art span {
-  width: 22px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  background: var(--words);
-  color: var(--white);
-  font-weight: 800;
-  font-size: 1.1rem;
 }
 
 /* ---------- Gifts and the sticker book ---------- */
@@ -3730,32 +3263,11 @@ button.gr-row {
   font-weight: 700;
 }
 
-/* End Marks, capitals round: each word is a button; a capitalized word is underlined and bold. */
-.em-caps { line-height: 1.2; }
-
-.em-cap {
-  min-height: 44px;
-  padding: 6px 5px;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.em-cap-on {
-  border-color: var(--words-ink);
-  color: var(--words-ink);
-  font-weight: 800;
-}
-
 /* ---------- Clock Time ---------- */
 /* Right answers use .grp-right (a teal ring and a check mark). */
 
 .ct-stage,
 .fp-stage,
-.pt-stage,
 .cc-stage { gap: 8px; }
 
 .ct-clock {
@@ -4728,78 +4240,7 @@ button.gr-row {
 }
 @supports not (color: color-mix(in srgb, red, blue)) { .pizza-art { background: conic-gradient(var(--go) 0 75%, var(--surface) 0); } }
 
-/* ---------- Pattern Train ---------- */
-
-/* The engine, then the cars in a row, joined by a line like couplings. */
-.pt-train {
-  --car: min(48px, calc((100vw - 96px) / 6));
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 5px;
-  margin: 18px 0 22px;
-  padding-bottom: 6px;
-  border-bottom: 4px solid var(--border); /* the track */
-}
-
-.pt-engine {
-  font-size: calc(var(--car) * 0.9);
-  line-height: 1;
-  transform: scaleX(-1); /* the engine faces left, pulling the cars */
-}
-
-.pt-car {
-  display: grid;
-  place-items: center;
-  width: var(--car);
-  height: var(--car);
-  border: 2px solid var(--numbers-ink);
-  border-radius: 8px;
-  background: var(--surface);
-  font-size: calc(var(--car) * 0.42);
-  font-weight: 800;
-}
-
-.pt-shapes .pt-car { font-size: calc(var(--car) * 0.55); }
-
-/* The empty car: a dashed orange edge and a "?". Once filled, a teal edge. */
-.pt-empty {
-  border-style: dashed;
-  border-color: var(--go);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--go) 35%, transparent);
-  color: var(--numbers-ink);
-}
-@supports not (color: color-mix(in srgb, red, blue)) { .pt-empty { box-shadow: 0 0 0 3px var(--go); } }
-
-.pt-filled {
-  border-color: var(--here);
-  box-shadow: 0 0 0 2px var(--here);
-}
-
-.pt-choice {
-  min-width: 84px;
-  font-size: 1.3rem;
-}
-
-.train-art {
-  display: flex;
-  gap: 2px;
-}
-
-.train-art i {
-  display: grid;
-  place-items: center;
-  width: 15px;
-  height: 20px;
-  border: 2px solid var(--numbers-ink);
-  border-radius: 3px;
-  background: var(--surface);
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 800;
-}
-
-.train-art i:last-child { border-style: dashed; border-color: var(--go); }
+/* ---------- Fraction Pizza: matching ---------- */
 
 /* The last round: fractions down the left, pizzas down the right, and lines
    drawn in the space between. Both columns have 4 rows of the same height,
@@ -5052,108 +4493,6 @@ button.gr-row {
   opacity: 0.5;
   pointer-events: none;
 }
-
-/* ---------- Place Value Builder ---------- */
-/* Right answers use .grp-right (a teal ring and a check mark). */
-
-.pv-number {
-  font-size: 1.3em;
-  color: var(--numbers-ink);
-}
-
-.pv-stage { gap: 8px; }
-
-/* A long hint has to fit under the blocks on a phone. */
-.pv-message {
-  margin: 6px 0;
-  font-size: 1rem;
-}
-
-/* The columns side by side: hundreds, tens, ones. */
-.pv-board {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-}
-
-.pv-column {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 100px;
-}
-
-/* The blocks stand on a line, like a shelf. Every pile is the same height,
-   so the screen doesn't jump as blocks are added. */
-.pv-pile {
-  display: grid;
-  place-content: center;
-  gap: 3px;
-  width: 100%;
-  height: 96px;
-  border-bottom: 2px solid var(--border);
-}
-
-/* A hundred is a big square, a ten is a tall bar, a one is a small square:
-   the shape tells them apart, and the color too. */
-.pv-hundreds .pv-pile { grid-template-columns: repeat(3, 28px); }
-.pv-tens .pv-pile { grid-template-columns: repeat(9, 7px); }
-.pv-ones .pv-pile { grid-template-columns: repeat(3, 12px); }
-
-.pv-block { border-radius: 2px; }
-.pv-hundreds .pv-block { height: 28px; background: var(--elsewhere); }
-/* Thin lines cut a ten into its 10 ones. */
-.pv-tens .pv-block {
-  height: 60px;
-  background: repeating-linear-gradient(var(--here) 0 5px, var(--surface) 5px 6px);
-}
-.pv-ones .pv-block { height: 12px; background: var(--go); }
-
-.pv-label {
-  color: var(--muted);
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
-/* The − and + under a pile. */
-.pv-steps {
-  display: flex;
-  gap: 4px;
-}
-
-.pv-step {
-  width: 48px;
-  min-height: 48px;
-  padding: 0;
-  font-size: 1.5rem;
-}
-
-.pv-check { min-width: 150px; }
-
-.pv-choice {
-  min-width: 88px;
-  font-size: 1.3rem;
-}
-
-/* The two numbers to compare are big buttons. */
-.pv-big {
-  min-width: 130px;
-  min-height: 96px;
-  font-size: 2.2rem;
-}
-
-/* The home card's picture: one of each block. */
-.place-value-art {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.place-value-art i { border-radius: 2px; }
-.place-value-art i:nth-child(1) { width: 24px; height: 24px; background: var(--elsewhere); }
-.place-value-art i:nth-child(2) { width: 7px; height: 36px; background: var(--here); }
-.place-value-art i:nth-child(3) { width: 9px; height: 9px; background: var(--go); }
 
 /* ---------- Share It Out ---------- */
 

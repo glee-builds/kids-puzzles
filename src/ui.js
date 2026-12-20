@@ -127,7 +127,7 @@ export function numberPad(container, { onType, onCheck, canType = () => true, ma
 }
 
 /**
- * The screen Magic Square and Number Pyramid share: a board of cells, a
+ * The screen Magic Square uses: a board of cells, a
  * message line, and the number pad. Tap a ? cell, type its number, press
  * Check. Calls onDone({ status, misses, helped }) once when finished: how
  * many wrong answers, and how many answers were shown.
