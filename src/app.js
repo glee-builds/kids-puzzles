@@ -438,8 +438,8 @@ const GAMES = {
     art: '<span class="graph-art"><i></i><i></i><i></i></span>',
   },
   'clock-time': {
-    title: 'Clock Time', kind: 'everyday', legend: 'Read the hands to tell the time', levels: 3, data: () => [levelFor('clock-time')],
-    how: ["The short hand points to the hour. The long hand points to the minutes.", "Pick the time the clock shows."],
+    title: 'Clock Time', kind: 'everyday', legend: 'Read the hands to tell the time', levels: 4, data: () => [levelFor('clock-time')],
+    how: ["The short hand points to the hour. The long hand points to the minutes.", "Pick the time the clock shows. Some clocks ask what time it will be a few minutes later."],
     art: '<span class="clock-art"><i></i><b></b></span>',
   },
   'coin-count': {
