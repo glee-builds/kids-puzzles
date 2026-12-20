@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { seedFor } from '../src/seed.js';
 import { everyDay, assertValid } from './helpers.js';
 import {
-  generate, verify, positions, start, check, hint, windowFor, HOPS, MAX_TRIES,
+  generate, verify, positions, start, check, hint, windowFor, HOPS, MAX_TRIES, answers, roundTo, roundingWindow, unitFor,
 } from '../src/games/number-line.js';
 
 const seedForDay = (key) => seedFor(key, 'number-line');
@@ -108,4 +108,67 @@ test('windowFor always shows the frog and where it lands, at least 20 wide', () 
     assert.ok(lo >= 0 && hi <= 100, `${from}→${to}: ${lo}-${hi} leaves 0-100`);
     assert.equal(lo % 10, 0);
   }
+});
+
+// --- level 2: hundreds and tens, up to 1,000 ---
+
+test('level 2: every day for two years makes valid hops of hundreds and tens between 0 and 1,000', () => {
+  everyDay((key) => {
+    const puzzle = generate(seedForDay(key), 2);
+    assertValid(verify(puzzle), key);
+    assert.equal(puzzle.unit, 10);
+    assert.ok(positions(puzzle).every((n) => n % 10 === 0 && n >= 0 && n <= 1000), key);
+    assert.ok(puzzle.hops.some((h) => h.amount % 100 === 0) && puzzle.hops.some((h) => h.amount % 100 !== 0), key);
+  });
+});
+
+test('level 2 hints talk about hundreds, and counting by tens', () => {
+  const puzzle = { level: 2, unit: 10, start: 340, hops: [{ op: '+', amount: 100 }, { op: '-', amount: 30 }, { op: '+', amount: 200 }, { op: '+', amount: 50 }, { op: '-', amount: 100 }] };
+  assertValid(verify(puzzle), 'fixed level 2');
+  assert.match(hint(start(puzzle)), /one hundred more\. Change the hundreds digit/);
+  assert.match(hint({ ...start(puzzle), hop: 1 }), /3 tens\. Count back by tens from 440/);
+  assert.deepEqual(windowFor(440, 410, 10), { lo: 400, hi: 600 });
+});
+
+test('level 1 puzzles keep their old shape, so a saved half-done puzzle still matches', () => {
+  assert.deepEqual(Object.keys(generate(seedForDay('2026-11-08'))), ['start', 'hops']);
+  assert.equal(unitFor(1), 1);
+});
+
+// --- level 3: rounding ---
+
+test('roundTo rounds to the nearest 10 or 100, and the middle rounds up', () => {
+  assert.equal(roundTo(347, 10), 350);
+  assert.equal(roundTo(343, 10), 340);
+  assert.equal(roundTo(345, 10), 350);
+  assert.equal(roundTo(347, 100), 300);
+  assert.equal(roundTo(350, 100), 400);
+  assert.equal(roundTo(951, 100), 1000);
+});
+
+test('level 3: every day for two years makes 5 numbers to round, taking turns, with exactly one in the middle', () => {
+  everyDay((key) => {
+    const puzzle = generate(seedForDay(key), 3);
+    assertValid(verify(puzzle), key);
+    assert.deepEqual(puzzle.rounds.map((r) => r.to), [10, 100, 10, 100, 10]);
+  });
+});
+
+test('level 3: right answers move on, and the hints say which two numbers it sits between', () => {
+  const puzzle = { level: 3, unit: 10, rounds: [{ n: 347, to: 10 }, { n: 350, to: 100 }, { n: 812, to: 10 }, { n: 461, to: 100 }, { n: 128, to: 10 }] };
+  assertValid(verify(puzzle), 'fixed level 3');
+  assert.deepEqual(answers(puzzle), [350, 400, 810, 500, 130]);
+  let state = check(start(puzzle), 340);
+  assert.match(hint(state), /between 340 and 350/);
+  state = check(state, 340);
+  assert.match(hint(state), /345 or more, so it rounds up to 350/);
+  state = check(state, 350);
+  assert.equal(state.hop, 1);
+  assert.deepEqual(roundingWindow(puzzle.rounds[1]), { lo: 300, hi: 400, step: 10 });
+});
+
+test('verify catches a rounding day with no middle number, or one already rounded', () => {
+  const rounds = [{ n: 347, to: 10 }, { n: 361, to: 100 }, { n: 812, to: 10 }, { n: 461, to: 100 }, { n: 128, to: 10 }];
+  assert.match(verify({ rounds }).problems.join(), /exactly one/);
+  assert.match(verify({ rounds: [{ n: 340, to: 10 }, ...rounds.slice(1)] }).problems.join(), /already rounded/);
 });

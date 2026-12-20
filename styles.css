@@ -1146,6 +1146,7 @@ button {
 
 .nl-hop-plus { background: var(--here); }
 .nl-hop-minus { background: var(--elsewhere); }
+.nl-hop-round { background: var(--go); font-size: 0.85em; }
 
 .nl-arrow { color: var(--muted); }
 

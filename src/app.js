@@ -388,8 +388,8 @@ const GAMES = {
     art: '<span class="square-art"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>',
   },
   'number-line': {
-    title: 'Number Line Hop', kind: 'numbers', legend: 'Where will the frog land?',
-    how: ["The frog hops along the number line.", "Type the number where it will land."],
+    title: 'Number Line Hop', kind: 'numbers', legend: 'Where will the frog land?', levels: 3, data: () => [levelFor('number-line')],
+    how: ["The frog hops along the number line (or, later on, to the nearest ten or hundred).", "Type the number where it will land."],
     art: '<span class="hop-art"><img class="hop-frog" src="assets/frog.svg" alt=""></span>',
   },
   'fact-families': {
