@@ -82,3 +82,26 @@ test('the right answers win; three misses at building the graph show it', () => 
   assert.equal(state.last.shown, true);
   assert.equal(state.round, 2);
 });
+
+test('level 4: bars count by 5s up to 50, and the first question always takes two steps', () => {
+  everyDay((key) => {
+    const puzzle = generate(seedForDay(key), 4);
+    const result = verify(puzzle);
+    assert.ok(result.ok, `${key}: ${result.problems.join('; ')}`);
+    const [read, build] = puzzle.rounds;
+    assert.equal(read.asks, 'twoStep');
+    const shown = read.graph === 'pictures' ? read.counts.map((n) => n * read.each) : read.values;
+    const [, x, y, z] = read.text.match(/many more (\w+) and (\w+) together than (\w+)/);
+    const value = (name) => shown[read.names.indexOf(name)];
+    assert.equal(read.answer, value(x) + value(y) - value(z));
+    assert.ok(read.answer > 0);
+    if (read.graph === 'bars') assert.ok(read.values.every((n) => n % 5 === 0 && n <= 50));
+    assert.equal(build.step, 5);
+    assert.equal(build.max, 50);
+  });
+});
+
+test('level 4 two-step hint says to add first, then compare', () => {
+  const round = { kind: 'read', graph: 'bars', asks: 'twoStep', text: 'How many more frogs and ducks together than fish?' };
+  assert.equal(hint(round, 3), 'Two steps: first add the frogs and the ducks. Then find how many more that is than the fish.');
+});
