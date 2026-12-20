@@ -323,7 +323,7 @@ const levelFor = (game) => (progress.levels?.[game] || !MERGED_FROM[game]
 
 // Puzzles made from two old ones (2026-12-20). A merged puzzle starts at the
 // lower of the old puzzles' levels, and takes over their facts to review.
-const MERGED_FROM = { 'times-garden': ['bug-groups', 'garden-rows'] };
+const MERGED_FROM = { 'times-garden': ['bug-groups', 'garden-rows'], 'coin-shop': ['coin-count', 'shop-change'] };
 
 /** The first time a merged puzzle opens, its review list is the old puzzles' lists put together. */
 function adoptOldReview(game) {
@@ -454,9 +454,9 @@ const GAMES = {
     art: '<span class="clock-art"><i></i><b></b></span>',
   },
 
-  'coin-count': {
-    title: 'Coin Count', kind: 'everyday', legend: 'Count the coins', levels: 3, data: () => [levelFor('coin-count')],
-    how: ["Count the coins. Start with the biggest one and count on.", "Type how many cents, then press Check."],
+  'coin-shop': {
+    title: 'Coin Shop', kind: 'everyday', legend: 'Count the coins, then give the change', levels: 3, data: () => [levelFor('coin-shop')],
+    how: ["First count the coins. Start with the biggest one and count on.", "Then run the shop: count up from the price to what the customer paid."],
     art: '<span class="coins-art"><i>10¢</i><i>5¢</i><i>1¢</i></span>',
   },
   'dot-to-dot': {
@@ -495,11 +495,7 @@ const GAMES = {
     art: "<span class=\"number-detective-art\"><i>45</i><b>46</b><i>48</i></span>",
   },
 
-  'shop-change': {
-    title: "Shop Change", kind: 'everyday', legend: "Give the right change", levels: 3, data: () => [levelFor('shop-change')],
-    how: ["A customer buys something. Count up from the price to what they paid.", "Pick the change, or tap coins to make it and press Check."],
-    art: "<span class=\"shop-change-art\">🍎<i>5¢</i></span>",
-  },  'main-idea': {
+  'main-idea': {
     title: 'Main Idea Hunt', kind: 'reading', legend: 'Read, then find the big idea', levels: 3, data: () => [part('main-idea', 'passages'), DAY, gamesIn('reading').length, levelFor('main-idea')],
     how: ['Read the short paragraph. Every sentence in it tells about one big idea.', 'Pick what the paragraph is mostly about, then tap the sentence that answers the question.'],
     art: '<span class="main-idea-art"><b></b><i></i><i></i><i></i></span>',

@@ -69,13 +69,16 @@ export default {
     // pick(kind) taps that kind's button. playRound(round) answers a "name" round right and presses Next.
     const pick = async (kind) => { G.querySelectorAll('.wk-choice')[game.KINDS.indexOf(kind)].click(); await wait(); };
     const playRound = async (round) => { await pick(round.tags[round.target]); await next(); };`,
-  'shop-change': `
-        const game = await import('/src/games/shop-change.js');
-    const rounds = game.generate(seed.seedFor(today, 'shop-change')).rounds;
-    const pick = async (cents) => { [...G.querySelectorAll('.sc-choice')].find((choice) => choice.textContent === game.money(cents)).click(); await wait(); };
-    // A coin round: tap the counting-up coins from the tray, then Check.
+  // puzzle: today's Coin Shop; shopRounds: the shop part's rounds. pick(cents) taps a change choice;
+  // play(round) plays a shop round (a coin round taps the counting-up coins, then Check).
+  'coin-shop': `
+    const game = await import('/src/games/coin-shop.js');
+    const shop = await import('/src/games/shop-change.js');
+    const puzzle = game.generate(seed.seedFor(today, 'coin-shop'));
+    const shopRounds = game.SHOP_ROUNDS.map((i) => puzzle.shop.rounds[i]);
+    const pick = async (cents) => { [...G.querySelectorAll('.sc-choice')].find((choice) => choice.textContent === shop.money(cents)).click(); await wait(); };
     const give = async (round) => {
-      for (const { coin } of game.countUp(round.price, round.paid)) G.querySelector('.sc-tray .sc-' + coin).click();
+      for (const { coin } of shop.countUp(round.price, round.paid)) G.querySelector('.sc-tray .sc-' + coin).click();
       G.querySelector('.sc-check').click(); await wait();
     };
     const play = (round) => (round.kind === 'make' ? give(round) : pick(round.answer));`,

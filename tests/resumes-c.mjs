@@ -40,10 +40,11 @@ export default {
     check: `doneDots(2)`,
     finish: `for (let round = 0; round < 2; round++) { await tapUntilRight('.wb-choice'); await next(); }`,
   },
-  'shop-change': {
-    play: `for (const round of rounds.slice(0, 2)) { await play(round); await next(); }`,
-    check: `doneDots(2) && G.querySelectorAll('.sc-choice').length === 3`,
-    finish: `for (const round of rounds.slice(2)) { await play(round); await next(); }`,
+  // The coins done and Next pressed: it picks up in the shop.
+  'coin-shop': {
+    play: `for (const i of game.COIN_ROUNDS) { await type(puzzle.coins.rounds[i].total); await next(); }`,
+    check: `G.querySelectorAll('.sc-choice').length === 3 || Boolean(G.querySelector('.sc-tray'))`,
+    finish: `for (const round of shopRounds) { await play(round); await next(); }`,
   },
   'number-detective': {
     play: `const game = await import('/src/games/number-detective.js');
