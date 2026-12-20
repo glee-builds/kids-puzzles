@@ -2059,6 +2059,13 @@ button {
   cursor: default;
 }
 
+/* Level 2's 3-digit steps use smaller numbers so a step being fixed stays on one line. */
+.fm-big .fm-step {
+  padding-left: 12px;
+  font-size: 1.25rem;
+}
+.fm-big .fm-tag { font-size: 0.75rem; }
+
 .fm-result {
   margin-left: 0.3em;
 }

@@ -7,6 +7,12 @@
 // answer is off by 1 (or by 10 when it adds or takes away whole tens).
 // Steps after it use the wrong number, the way a real mistake carries
 // forward, so only that one step is wrong.
+//
+//   level 1: sums up to 100 (make a ten, hop tens, tens and ones)
+//   level 2: 3-digit sums up to 1,000: hop by hundreds, tens, and ones;
+//            add by place (hundreds, then the rest); take away a round number and add back. A
+//            mistake can be a lost regrouped ten (5 + 8 is 13, so the
+//            next step gains a ten), off by 10 instead of 1.
 
 import { createRandom } from '../seed.js';
 import { make, button, liveMessage, numberPad } from '../ui.js';
@@ -14,6 +20,7 @@ import { make, button, liveMessage, numberPad } from '../ui.js';
 export const PROBLEMS = 4;
 export const MAX_TRIES = 3; // after this many misses the fix fills itself in
 export const MAX_NUMBER = 100;
+export const MAX_BIG = 999; // level 2
 
 const tens = (n) => Math.floor(n / 10) * 10;
 const ones = (n) => n % 10;
@@ -66,7 +73,77 @@ export const KINDS = {
   },
 };
 
+const hundreds = (n) => Math.floor(n / 100) * 100;
+const tensPlace = (n) => tens(n % 100);
+
+// Level 2: 3-digit problems.
+export const BIG_KINDS = {
+  // 456 + 237: 456 + 200 = 656, 656 + 30 = 686, 686 + 7 = 693
+  hopAdd(random) {
+    for (;;) {
+      const a = random.int(101, 699);
+      const b = random.int(111, 299);
+      if (a + b > MAX_BIG || tensPlace(b) === 0 || ones(b) === 0) continue;
+      return { question: [a, '+', b], steps: [[a, '+', hundreds(b)], [ref(0), '+', tensPlace(b)], [ref(1), '+', ones(b)]] };
+    }
+  },
+
+  // 345 + 278: 300 + 200 = 500, 45 + 78 = 123, 500 + 123 = 623
+  placeAdd(random) {
+    for (;;) {
+      const a = random.int(111, 599);
+      const b = random.int(111, 399);
+      // The ones make a new ten: that is where regrouping is learned.
+      if (a + b > MAX_BIG || ones(a) + ones(b) < 10 || tensPlace(a) === 0 || tensPlace(b) === 0) continue;
+      return {
+        question: [a, '+', b],
+        steps: [[hundreds(a), '+', hundreds(b)], [a % 100, '+', b % 100], [ref(0), '+', ref(1)]],
+      };
+    }
+  },
+
+  // 645 − 238: 645 − 200 = 445, 445 − 30 = 415, 415 − 8 = 407
+  hopSubtract(random) {
+    for (;;) {
+      const a = random.int(400, 999);
+      const b = random.int(111, a - 100);
+      if (tensPlace(b) === 0 || ones(b) === 0 || ones(b) <= ones(a)) continue; // taking the ones crosses a ten
+      return { question: [a, '−', b], steps: [[a, '−', hundreds(b)], [ref(0), '−', tensPlace(b)], [ref(1), '−', ones(b)]] };
+    }
+  },
+
+  // 523 − 198: 523 − 200 = 323, 323 + 2 = 325 (take away too much, then give it back)
+  roundSubtract(random) {
+    for (;;) {
+      const a = random.int(300, 999);
+      const round = random.int(2, Math.floor(a / 100) - 1) * 100;
+      const b = round - random.int(1, 4);
+      return { question: [a, '−', b], steps: [[a, '−', round], [ref(0), '+', round - b]] };
+    }
+  },
+};
+
 export const ORDER = ['makeTen', 'hopTens', 'addTensOnes', 'subtractTensOnes'];
+export const BIG_ORDER = ['hopAdd', 'placeAdd', 'hopSubtract', 'roundSubtract'];
+const isBig = (kind) => kind in BIG_KINDS;
+const maxFor = (problem) => (isBig(problem.kind) ? MAX_BIG : MAX_NUMBER);
+
+/**
+ * How far off a planted mistake is: 100 when a step adds or takes away whole
+ * hundreds, 10 for whole tens, and 1 for anything else, either way. In a
+ * 3-digit problem, a regrouping step is off by a ten the way kids really
+ * slip: when the ones make a new ten (5 + 8, or 610 + 13), that ten is lost
+ * (10 too few); when taking the ones crosses a ten (434 − 5), the smaller
+ * ones are taken from the bigger (439, 10 too many).
+ * Returns the sizes to try, first choice first.
+ */
+function mistakeSizes({ left, op, right }, big, random) {
+  if (big && op === '+' && ones(left) + ones(right) >= 10) return [-10];
+  if (big && op === '−' && ones(right) > ones(left)) return [10];
+  const size = left % 100 === 0 && right % 100 === 0 ? 100 : left % 10 === 0 && right % 10 === 0 ? 10 : 1;
+  const first = random.pick([size, -size]); // (one pick, as before levels, so level 1 days stay the same)
+  return [first, -first];
+}
 
 const apply = (left, op, right) => (op === '+' ? left + right : left - right);
 
@@ -94,23 +171,21 @@ export function questionAnswer(problem) {
   return apply(a, op, b);
 }
 
-/** Make today's problems from a seed. */
-export function generate(seed) {
+/** Make today's problems from a seed and a level (1 or 2). */
+export function generate(seed, level = 1) {
   const random = createRandom(seed);
-  const problems = ORDER.map((kind) => {
+  const big = level >= 2;
+  const problems = (big ? BIG_ORDER : ORDER).map((kind) => {
     for (;;) {
-      const { question, steps } = KINDS[kind](random);
+      const { question, steps } = (big ? BIG_KINDS : KINDS)[kind](random);
       const problem = { kind, question, steps, mistake: random.int(0, steps.length - 1), delta: 0 };
-      const correct = lines(problem, true)[problem.mistake];
-      // Whole tens are off by 10 (30 + 20 = 60); anything else by 1.
-      const size = correct.left % 10 === 0 && correct.right % 10 === 0 ? 10 : 1;
-      problem.delta = random.pick([size, -size]);
-      if (verifyProblem(problem).length === 0) return problem;
-      problem.delta = -problem.delta;
-      if (verifyProblem(problem).length === 0) return problem;
+      for (const delta of mistakeSizes(lines(problem, true)[problem.mistake], big, random)) {
+        problem.delta = delta;
+        if (verifyProblem(problem).length === 0) return problem;
+      }
     }
   });
-  return { problems };
+  return { level: big ? 2 : 1, problems };
 }
 
 function verifyProblem(problem) {
@@ -127,7 +202,7 @@ function verifyProblem(problem) {
   }
   for (const line of [...shown, ...fixed]) {
     for (const n of [line.left, line.right, line.result]) {
-      if (!Number.isInteger(n) || n < 0 || n > MAX_NUMBER) problems.push(`number ${n} is out of range`);
+      if (!Number.isInteger(n) || n < 0 || n > maxFor(problem)) problems.push(`number ${n} is out of range`);
     }
   }
   return problems;
@@ -207,8 +282,17 @@ export function hint(state) {
   }
   const { left, op, right } = lines(problem, true)[problem.mistake];
   if (state.fixMisses === 0) return `What is ${left} ${op} ${right}?`;
+  if (left % 100 === 0 && right % 100 === 0) {
+    return `Think in hundreds: ${left / 100} hundreds ${op} ${right / 100} hundreds.`;
+  }
   if (left % 10 === 0 && right % 10 === 0) {
     return `Think in tens: ${left / 10} tens ${op} ${right / 10} tens.`;
+  }
+  if (op === '+' && left >= 100 && ones(left) + ones(right) >= 10) {
+    return `The ones make a new ten: ${ones(left)} + ${ones(right)} = ${ones(left) + ones(right)}. Don't lose that ten!`;
+  }
+  if (op === '−' && left >= 100 && ones(right) > ones(left)) {
+    return `Taking ${right} crosses a ten: ${left} − ${ones(left)} = ${left - ones(left)}, then take ${right - ones(left)} more.`;
   }
   return op === '+' ? `Count on ${right} from ${left}.` : `Count back ${right} from ${left}.`;
 }
@@ -241,6 +325,7 @@ export function render(container, puzzle, onDone, session = {}) {
 
   container.replaceChildren();
   container.classList.add('fm');
+  container.classList.toggle('fm-big', puzzle.level >= 2); // 3-digit numbers
 
   const talk = make('div', 'fm-talk');
   const frog = make('img', 'fm-frog');
