@@ -4242,6 +4242,53 @@ button.gr-row {
 }
 @supports not (color: color-mix(in srgb, red, blue)) { .pizza-art { background: conic-gradient(var(--go) 0 75%, var(--surface) 0); } }
 
+/* ---------- Fraction Pizza: the number line ---------- */
+
+/* The frog stands on the line; ticks mark the equal parts, and taller ticks the wholes (0, 1, 2). */
+.fp-line-box {
+  position: relative;
+  width: min(320px, 84vw);
+  height: 120px;
+  margin: 4px auto 0;
+}
+
+.fp-numberline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 70px;
+  height: 4px;
+  background: var(--text);
+  border-radius: 2px;
+}
+
+.fp-tick {
+  position: absolute;
+  top: -6px;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  background: var(--text);
+}
+
+.fp-tick-whole { top: -11px; height: 26px; width: 3px; }
+
+.fp-tick-label {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.fp-frog {
+  position: absolute;
+  top: 22px;
+  width: 44px;
+  transform: translateX(-50%);
+}
+
 /* ---------- Fraction Pizza: matching ---------- */
 
 /* The last round: fractions down the left, pizzas down the right, and lines

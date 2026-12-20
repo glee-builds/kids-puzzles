@@ -2,18 +2,21 @@
 //
 // A pizza is cut into equal slices, and some have toppings. A fraction
 // says how much of the pizza that is: 3/4 is 3 of 4 equal slices. Each day
-// has 5 rounds, of four kinds:
+// has 5 rounds, of five kinds:
 //   name     look at a pizza and pick its fraction from 3 choices
 //   make     tap slices to put toppings on a fraction of the pizza
 //   compare  which of two pizzas has more with toppings (or are they the same?)
+//   line     a frog sits on a number line cut into equal parts; pick its
+//            fraction from 3 choices (one round a day)
 //   match    join 4 fractions to the 4 pizzas that show them, with lines
 //            (always the last round)
 //
-//   level 1: halves, thirds, and fourths; name and make
+//   level 1: halves, thirds, and fourths; name, make, and a line from 0 to 1
 //   level 2: fifths, sixths, eighths, and tenths too; comparing pizzas cut the same way, or
-//            with the same number of topped slices
+//            with the same number of topped slices; lines cut into sixths and eighths too
 //   level 3: comparing pizzas cut differently, and fractions that are equal
-//            (1/2 is the same as 2/4)
+//            (1/2 is the same as 2/4); the line goes from 0 to 2, so the frog
+//            can sit on 1 (4/4) or past it (5/4)
 
 import { createRandom, forLevel } from '../seed.js';
 import { nextRound } from '../rounds.js';
@@ -24,9 +27,9 @@ export const MATCHES = 4; // fractions to join to pizzas in the last round
 export const MAX_TRIES = 3; // tries at making a pizza before it's shown
 // How many slices a pizza can be cut into, and the kinds of round, at each level.
 export const LEVELS = [
-  { slices: [2, 3, 4], kinds: ['name', 'make', 'name', 'make', 'match'] },
-  { slices: [2, 3, 4, 5, 6, 8, 10], kinds: ['name', 'make', 'compare', 'make', 'match'] },
-  { slices: [2, 3, 4, 5, 6, 8, 10], kinds: ['make', 'compare', 'name', 'compare', 'match'] },
+  { slices: [2, 3, 4], kinds: ['name', 'make', 'line', 'make', 'match'], line: { parts: [2, 3, 4], wholes: 1 } },
+  { slices: [2, 3, 4, 5, 6, 8, 10], kinds: ['name', 'make', 'compare', 'line', 'match'], line: { parts: [2, 3, 4, 6, 8], wholes: 1 } },
+  { slices: [2, 3, 4, 5, 6, 8, 10], kinds: ['make', 'compare', 'line', 'compare', 'match'], line: { parts: [2, 3, 4, 6], wholes: 2 } },
 ];
 const settingsFor = (level) => forLevel(LEVELS, level);
 // Pairs of fractions that are the same amount, as [topped, slices] twice.
@@ -89,6 +92,24 @@ const MAKERS = {
     }
     return { kind: 'compare', left, right, answer: bigger(left, right), choices: level >= 3 ? ['left', 'same', 'right'] : ['left', 'right'] };
   },
+  line(random, { line: { parts: list, wholes } }) {
+    // A line from 0 to `wholes`, each whole cut into `slices` equal parts.
+    // From 0 to 2, the frog sits past halfway at least every other day, so
+    // fractions of 1 or more (4/4, 5/4) come up often.
+    const slices = random.pick(list);
+    const topped = wholes === 1 ? random.int(1, slices - 1) : random.int(1, 2 * slices - 1);
+    const answer = fractionText(topped, slices);
+    // Wrong choices are the mistakes kids make on a line: counting the tick
+    // marks instead of the spaces, counting from the wrong end, and (on a
+    // line to 2) treating the whole line as one whole.
+    const wrong = [[topped, slices + 1], [topped + 1, slices], [wholes * slices - topped, slices], [topped, wholes * slices], [topped - 1, slices], [topped + 1, slices + 1], [topped, slices + 2]];
+    const choices = [answer];
+    for (const [top, bottom] of wrong) {
+      const text = fractionText(top, bottom);
+      if (choices.length < 3 && top >= 1 && top !== bottom * wholes && !choices.includes(text) && top / bottom !== topped / slices) choices.push(text);
+    }
+    return { kind: 'line', slices, topped, wholes, answer, choices: random.shuffle(choices) };
+  },
   match(random, { slices: list }) {
     // 4 pizzas that are all different amounts (so 1/2 and 2/4 are never both
     // here), cut at least 2 different ways.
@@ -149,6 +170,10 @@ export function hint(round, answer) {
   if (round.kind === 'name') {
     return `The bottom number is how many slices in all: ${round.slices}. The top number is how many have toppings.`;
   }
+  if (round.kind === 'line') {
+    const span = round.wholes === 1 ? 'From 0 to 1' : 'Each whole, from 0 to 1 and from 1 to 2,';
+    return `${span} is cut into ${round.slices} equal parts. Count the hops from 0, not the marks.`;
+  }
   if (round.kind === 'make') {
     return `${fractionText(round.topped, round.slices)} means ${round.topped} of the ${round.slices} slices. You have ${answer}.`;
   }
@@ -181,6 +206,15 @@ export function verify(puzzle) {
       if (!proper(round.left) || !proper(round.right)) problems.push(`${where}: a pizza isn't a fraction this level uses`);
       else if (round.answer !== bigger(round.left, round.right)) problems.push(`${where}: the answer is wrong`);
       if (!round.choices?.includes(round.answer)) problems.push(`${where}: the answer isn't one of the choices`);
+    } else if (round.kind === 'line') {
+      const { parts, wholes } = spec.line;
+      if (!parts.includes(round.slices) || round.wholes !== wholes || !(round.topped >= 1 && round.topped < wholes * round.slices)) {
+        problems.push(`${where}: ${round.topped}/${round.slices} isn't a spot this level's line uses`);
+      }
+      if (round.answer !== fractionText(round.topped, round.slices) || round.choices?.length !== 3
+        || new Set(round.choices).size !== 3 || !round.choices.includes(round.answer)) {
+        problems.push(`${where} needs 3 different choices, one right`);
+      }
     } else {
       if (!proper(round)) problems.push(`${where}: ${round.topped}/${round.slices} isn't a fraction this level uses`);
       if (round.kind === 'name' && (round.answer !== fractionText(round.topped, round.slices) || round.choices?.length !== 3
@@ -275,6 +309,39 @@ export function render(container, puzzle, onDone, session = {}) {
         }));
       }
       stage.append(pizzaDrawing(round.slices, firstTopped(round.slices, round.topped), `A pizza cut into ${round.slices} slices. ${round.topped} have toppings.`).svg, row);
+    },
+
+    // A frog sits on a number line: pick its fraction.
+    line(round) {
+      question.textContent = round.wholes === 1
+        ? 'The line from 0 to 1 is cut into equal parts. Where is the frog?'
+        : 'Each whole is cut into equal parts. Where is the frog?';
+      const parts = round.slices * round.wholes;
+      const line = make('div', 'fp-line-box');
+      line.setAttribute('role', 'img');
+      line.setAttribute('aria-label', `A number line from 0 to ${round.wholes}, cut into ${parts} equal parts. The frog is on mark ${round.topped}.`);
+      const bar = line.appendChild(make('div', 'fp-numberline'));
+      for (let i = 0; i <= parts; i++) {
+        const whole = i % round.slices === 0;
+        const tick = bar.appendChild(make('span', `fp-tick${whole ? ' fp-tick-whole' : ''}`));
+        tick.style.left = `${(i / parts) * 100}%`;
+        if (whole) tick.append(make('span', 'fp-tick-label', String(i / round.slices)));
+      }
+      const frog = make('img', 'fp-frog');
+      frog.src = 'assets/frog.svg';
+      frog.alt = '';
+      frog.style.left = `${(round.topped / parts) * 100}%`;
+      line.append(frog);
+      const row = make('div', 'fp-choices');
+      for (const text of round.choices) {
+        const choice = row.appendChild(button('lw-button fp-choice', text, () => {
+          if (!answer(round, text, choice)?.correct) return;
+          markRight(choice);
+          const whole = round.topped === round.slices ? ` That is 1 whole!` : '';
+          finishRound(`✓ ${round.topped} hops of ${round.slices} in each whole: ${text}.${whole}`);
+        }));
+      }
+      stage.append(line, row);
     },
 
     // Tap slices to put toppings on a fraction of the pizza.
