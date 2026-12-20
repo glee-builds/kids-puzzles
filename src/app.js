@@ -427,6 +427,11 @@ const GAMES = {
     how: ["These take some thinking! Use what you know to work out what you don't.", 'Pick Mild or Spicy at the top. You can switch any time.'],
     art: '<span class="mix-art"><i></i><b></b><u></u></span>',
   },
+  'garden-plots': {
+    title: 'Garden Plots', kind: 'everyday', legend: 'Squares inside, fence around', levels: 3, data: () => [levelFor('garden-plots')],
+    how: ['Area is how many squares a plot covers. Rows times squares in a row!', 'Perimeter is the fence all the way around: add up all four sides.'],
+    art: '<span class="garden-plots-art"><i></i><i></i><i></i><i></i><i></i><i></i></span>',
+  },
   'graph-it': {
     title: 'Graph It', kind: 'everyday', legend: 'Read the graph, or make it', levels: 3, data: () => [levelFor('graph-it')],
     how: ["A graph is a picture of numbers.", "Read the graph to answer, or make the graph that shows the story."],
