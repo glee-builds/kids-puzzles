@@ -1,5 +1,5 @@
 // rounds.js: the rule several round-by-round puzzles share (Coin Count,
-// End Marks, Graph It, Spell It) for moving through their rounds.
+// Graph It, Spell It) for moving through their rounds.
 
 /**
  * After an answer: a right answer moves on to the next round. A miss stays

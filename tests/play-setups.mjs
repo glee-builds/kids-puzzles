@@ -79,17 +79,6 @@ export default {
       G.querySelector('.sc-check').click(); await wait();
     };
     const play = (round) => (round.kind === 'make' ? give(round) : pick(round.answer));`,
-  'place-value': `
-        const playRound = async () => {
-      if (G.querySelector('.pv-check')) {
-        const digits = G.querySelector('.pv-number').textContent.padStart(3, '0');
-        ['hundreds', 'tens', 'ones'].forEach((place, i) => {
-          for (let n = 0; n < Number(digits[i]); n++) G.querySelector('.pv-' + place + ' .pv-plus').click();
-        });
-        G.querySelector('.pv-check').click(); await wait();
-      } else await tapUntilRight('.pv-choice');
-      await next();
-    };`,
   // rounds: today's 5 rounds. playRound(round) plays one and presses Next.
   'fraction-pizza': `
     const game = await import('/src/games/fraction-pizza.js');
@@ -123,7 +112,7 @@ export default {
 };
 
 /**
- * Magic Square and Number Pyramid: type one wrong number, then the right
+ * Magic Square: type one wrong number, then the right
  * number for `count` blanks in turn (every blank, if no count is given).
  */
 export const fillBlanks = (name, count = Infinity) => `

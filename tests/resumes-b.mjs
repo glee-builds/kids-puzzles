@@ -6,7 +6,6 @@
 import { fillBlanks } from './play-setups.mjs';
 
 export default {
-  'number-pyramid': { play: fillBlanks('number-pyramid', 2), check: `G.querySelectorAll('.np-found').length === 2 && G.querySelectorAll('.np-selected').length === 1` },
   'magic-square': { play: fillBlanks('magic-square', 2), check: `G.querySelectorAll('.np-found').length === 2 && G.querySelectorAll('.np-selected').length === 1` },
   'number-line': {
     play: `const game = await import('/src/games/number-line.js');

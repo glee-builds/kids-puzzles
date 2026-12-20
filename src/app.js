@@ -357,11 +357,6 @@ const GAMES = {
     how: ["Guess the hidden 5-letter word. Each guess must be a real word. You get 6 tries.", "Green letters are in the right spot. Purple letters are in the word, but somewhere else."],
     art: '<span class="mini mini-a">A</span><span class="mini mini-q">?</span>',
   },
-  'letter-scramble': {
-    title: 'Letter Scramble', kind: 'spelling', legend: 'Put the letters back in order', levels: 3, data: () => [words('level-1', 'level-2', 'level-3'), levelFor('letter-scramble')],
-    how: ["The letters are mixed up.", "Drag or tap them into the boxes to spell a word."],
-    art: '<span class="scramble-art"><span>t</span><span>a</span><span>c</span></span>',
-  },
   'story-order': {
     title: 'Story Order', kind: 'reading', legend: 'Put the story in order', data: () => [part('stories', 'stories'), DAY],
     how: ["The story is out of order.", "Put the sentences back: what happens first, next, and last?"],
@@ -371,11 +366,6 @@ const GAMES = {
     title: 'Word Search', kind: 'spelling', legend: 'Find the hidden words', levels: 4, data: () => [part('search-themes', 'themes'), DAY, levelFor('word-search'), part('search-clues', 'clues')],
     how: ["Words are hiding in the letters.", "Slide your finger along a word to find it."],
     art: '<span class="search-art"><span>c</span><span class="search-art-hit">a</span><span>x</span><span>q</span><span class="search-art-hit">n</span><span>o</span><span>e</span><span class="search-art-hit">t</span><span>p</span></span>',
-  },
-  'word-ladder': {
-    title: 'Word Ladder', kind: 'spelling', legend: 'Change one letter at a time', data: () => [words('ladder'), words('level-1', 'level-2')],
-    how: ["Turn the top word into the bottom word.", "Tap one letter, then tap a new letter. Every step must be a real word."],
-    art: '<span class="ladder-art"><span>c<b>a</b>t</span><span>c<b>o</b>t</span><span>c<b>o</b>g</span></span>',
   },
   'word-clues': {
     title: 'Word Clues', kind: 'reading', legend: "Use the story's clues to learn a new word", data: () => [part('rich-words', 'words'), DAY],
@@ -391,16 +381,6 @@ const GAMES = {
     title: 'Spell It', kind: 'spelling', legend: 'Listen, look, and spell', levels: 3, data: () => [part('spelling', 'words'), DAY, reviewFor('spell-it'), levelFor('spell-it')],
     how: ["Read the sentence and find the missing word. Tap Hear it to listen.", "Pick it, sound it out, then spell it."],
     art: '<span class="spell-art"><span>s</span><span>p</span><span class="spell-art-blank">_</span><span>l</span><span>l</span></span>',
-  },
-  'end-marks': {
-    title: 'End Marks', kind: 'reading', legend: 'Telling, asking, or a strong feeling?', levels: 3, data: () => [loadJson('data/end-marks.json'), DAY, levelFor('end-marks')],
-    how: ["Every sentence needs an end mark.", "A period tells. A question mark asks. An exclamation mark shows a strong feeling."],
-    art: '<span class="marks-art"><span>.</span><span>?</span><span>!</span></span>',
-  },
-  'number-pyramid': {
-    title: 'Number Pyramid', kind: 'numbers', legend: 'Each brick = the two bricks under it, added', levels: 3, data: () => [levelFor('number-pyramid')],
-    how: ["Each brick is the two bricks under it, added together.", "Tap an empty brick and type its number."],
-    art: '<span class="bricks"><span class="brick-row"><span>9</span></span><span class="brick-row"><span>4</span><span>5</span></span></span>',
   },
   'magic-square': {
     title: 'Magic Square', kind: 'numbers', legend: 'Rows, columns, and diagonals all add up the same', levels: 3, data: () => [levelFor('magic-square')],
@@ -441,11 +421,6 @@ const GAMES = {
     title: 'Fraction Pizza', kind: 'numbers', legend: 'Fractions, one slice at a time', levels: 3, data: () => [levelFor('fraction-pizza')],
     how: ['A fraction is part of a whole. 3/4 means 3 of 4 equal slices.', 'The bottom number is how many slices in all. The top number is how many have toppings.'],
     art: '<span class="pizza-art"></span>',
-  },
-  'pattern-train': {
-    title: 'Pattern Train', kind: 'numbers', legend: 'Find the rule and fill the empty car', levels: 3, data: () => [levelFor('pattern-train')],
-    how: ['The cars of each train follow a rule. One car is empty.', 'Work out the rule, then pick what goes in the empty car.'],
-    art: '<span class="train-art"><i>2</i><i>4</i><i>?</i></span>',
   },
   'math-mix-ups': {
     title: 'Math Mix-Ups', kind: 'everyday', legend: 'Puzzles that take some thinking', levels: 2, data: () => [DAY],
@@ -491,11 +466,6 @@ const GAMES = {
     title: 'Frog Dice', kind: 'fun', legend: 'Roll, keep, and score. Beat Old Turtle!', data: () => [],
     how: ['Roll 5 dice. Tap dice to keep them, then roll the rest. You get 3 rolls.', 'Pick a box on the card for your points. Fill all 13, then add up your total to see if you beat Old Turtle!'],
     art: '<span class="fd-art"><i></i><i></i><i></i><i></i><i></i></span>',
-  },
-  'place-value': {
-    title: "Place Value", kind: 'numbers', legend: "Hundreds, tens, and ones", levels: 3, data: () => [levelFor('place-value')],
-    how: ["Tap + and − to build the number out of blocks, then press Check.", "A big square is a hundred, a tall bar is a ten, and a small square is a one."],
-    art: "<span class=\"place-value-art\" aria-hidden=\"true\"><i></i><i></i><i></i></span>",
   },
   'share-it-out': {
     title: "Share It Out", kind: 'numbers', legend: "Share berries equally among frogs", levels: 3, data: () => [levelFor('share-it-out')],
