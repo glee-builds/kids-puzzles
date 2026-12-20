@@ -22,15 +22,16 @@ test('every word in the list is complete and checks out', () => {
 });
 
 test('the words come from the 5-letter list and none repeats', () => {
-  for (const { word, ending } of WORDS) {
+  for (const { word, ending, grade3 } of WORDS) {
     if (ending) assert.ok(word.length >= 5 && word.length <= 8, word); // words with endings are their own list
+    else if (grade3) assert.ok(word.length >= 4 && word.length <= 9, word); // so are the 3rd grade words
     else assert.ok(LEVEL3.includes(word), word);
   }
   assert.equal(new Set(WORDS.map((w) => w.word)).size, WORDS.length);
 });
 
 test('no word repeats until the whole list has been used', () => {
-  const days = Math.floor(WORDS.filter((w) => !w.ending).length / WORDS_PER_DAY);
+  const days = Math.floor(WORDS.filter((w) => !w.ending && !w.grade3).length / WORDS_PER_DAY);
   const seen = Array.from({ length: days }, (_, day) => wordsForDay(WORDS, day)).flat().map((w) => w.word);
   assert.equal(new Set(seen).size, seen.length);
 });
@@ -52,7 +53,8 @@ test('most days have a sound round in the middle', () => {
   let withSound = 0;
   everyDay((key, day) => { if (generate(seedForDay(key), WORDS, day).rounds[1].kind === 'sound') withSound++; });
   assert.ok(withSound > 700, `${withSound} of 730 days`);
-  assert.ok(WORDS.filter(hasSound).length > WORDS.length * 0.9);
+  const soundable = WORDS.filter((w) => !w.grade3); // 3rd grade words are only spelled in full
+  assert.ok(soundable.filter(hasSound).length > soundable.length * 0.9);
   assert.ok(generate(seedForDay('2026-11-13'), WORDS, 0).rounds.every((r) => !WORDS.find((w) => w.word === r.word).ending)); // level 1: no endings
 });
 
@@ -126,4 +128,39 @@ test('every ending word comes around, and the list has all four rules', () => {
   const seen = new Set(Array.from({ length: endings.length }, (_, day) => generate(seedForDay('x'), WORDS, day, [], 2).rounds[1].word));
   assert.equal(seen.size, endings.length);
   assert.deepEqual([...new Set(endings.map((w) => w.pattern))].sort(), ['double', 'drop-e', 'just-add', 'y-to-i']);
+});
+
+// --- 3rd grade words (level 4) ---
+
+test('level 4: pick a word, pick its ending, then spell a 3rd grade word', () => {
+  everyDay((key, day) => {
+    const four = generate(seedForDay(key), WORDS, day, [], 4);
+    assertValid(verify(four), key);
+    assert.deepEqual(four.rounds.map((r) => r.kind), ['pick', 'sound', 'spell']);
+    assert.ok(isEnding(four.rounds[1].word));
+    assert.ok(WORDS.find((w) => w.word === four.rounds[2].word).grade3);
+    assert.ok(!WORDS.find((w) => w.word === four.rounds[0].word).grade3);
+  }, 365);
+});
+
+test('the 3rd grade words last more than 60 days before one comes back', () => {
+  const grade3 = WORDS.filter((w) => w.grade3);
+  assert.ok(grade3.length > 60, `only ${grade3.length}`);
+  const seen = Array.from({ length: 60 }, (_, day) => generate(seedForDay('x'), WORDS, day, [], 4).rounds[2].word);
+  assert.equal(new Set(seen).size, 60);
+  // They never turn up at levels 1 to 3.
+  for (const level of [1, 2, 3]) {
+    everyDay((key, day) => {
+      for (const round of generate(seedForDay(key), WORDS, day, [], level).rounds) assert.ok(!WORDS.find((w) => w.word === round.word).grade3, round.word);
+    }, 120);
+  }
+});
+
+test('level 4: a missed word comes back in the first round only', () => {
+  const day = 10;
+  const missed = WORDS.find((w) => !w.ending && !w.grade3 && !generate(seedForDay('x'), WORDS, day, [], 4).rounds.some((r) => r.word === w.word));
+  const four = generate(seedForDay('x'), WORDS, day, [missed.word, 'whale'], 4);
+  assertValid(verify(four), 'review');
+  assert.equal(four.rounds[0].word, missed.word);
+  assert.ok(WORDS.find((w) => w.word === four.rounds[2].word).grade3);
 });
