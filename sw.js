@@ -46,6 +46,7 @@ const FILES = [
   'src/games/frog-dice.js',
   'src/games/graph-it.js',
   'src/games/times-garden.js',
+  'src/games/coin-shop.js',
   'src/parts.js',
   'src/games/garden-plots.js',
   'src/games/hoop-shots.js',

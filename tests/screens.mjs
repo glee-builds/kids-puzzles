@@ -250,9 +250,6 @@ const PLAYS = {
     // One wrong meaning first (round 1 is a meaning round), then every round to the end.
     [...G.querySelectorAll('.wb-choice')].find((choice) => choice.textContent !== rounds[0].answer).click(); await wait();
     for (let round = 0; round < 4; round++) { await tapUntilRight('.wb-choice'); await next(); }`,
-  'shop-change': `
-        await pick(rounds[0].choices.find((cents) => cents !== rounds[0].answer)); // a wrong pick first
-    for (const round of rounds) { await play(round); await next(); }`,
   'number-detective': `
         const game = await import('/src/games/number-detective.js');
     const rounds = game.generate(seed.seedFor(today, 'number-detective')).rounds;
@@ -338,11 +335,6 @@ const PLAYS = {
     // The spot: the turned-around one first (a miss), then the right one.
     G.querySelector('[data-across="' + spot.up + '"][data-up="' + spot.across + '"]')?.click(); await wait();
     G.querySelector('[data-across="' + spot.across + '"][data-up="' + spot.up + '"]').click();`,
-  'coin-count': `
-    const game = await import('/src/games/coin-count.js');
-    const rounds = game.generate(seed.seedFor(today, 'coin-count')).rounds;
-    await type(99); await type(98);          // two misses on the first handful
-    for (const round of rounds) { await type(round.total); await next(); }`,
   'times-garden': `
     // The bugs: match, then add the pads.
     await tapUntilRight('.grp-picture'); await next();
@@ -353,6 +345,11 @@ const PLAYS = {
     G.querySelector('.gr-turn').click(); await wait(900);
     await tapUntilRight('.grp-choice'); await next();
     await tapUntilRight('.grp-choice');`,
+  'coin-shop': `
+    await type(99); await type(98);          // two misses on the first handful
+    for (const i of game.COIN_ROUNDS) { await type(puzzle.coins.rounds[i].total); await next(); }
+    await pick(shopRounds[0].choices.find((cents) => cents !== shopRounds[0].answer)); // a wrong pick first
+    for (const round of shopRounds) { await play(round); await next(); }`,
   'spell-it': `
     const game = await import('/src/games/spell-it.js');
     const { words } = await (await fetch('/data/spelling.json')).json();
@@ -384,7 +381,7 @@ const POKES = {
 
 // The puzzles that have levels. Each is also opened at its top level.
 // (A saved level above a puzzle's top is treated as its top.)
-const TOP_LEVELS = ['number-line', 'main-idea', 'guess-try-tell', 'lily-pad-paths', 'word-kinds', 'word-builder', 'shop-change', 'number-detective', 'share-it-out', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'garden-plots', 'find-the-mistake', 'clock-time', 'coin-count', 'word-search', 'spell-it', 'magic-square', 'fact-families', 'times-garden'];
+const TOP_LEVELS = ['number-line', 'main-idea', 'guess-try-tell', 'lily-pad-paths', 'word-kinds', 'word-builder', 'coin-shop', 'number-detective', 'share-it-out', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'garden-plots', 'find-the-mistake', 'clock-time', 'word-search', 'spell-it', 'magic-square', 'fact-families', 'times-garden'];
 
 // Half-done puzzles: `play` plays part of a puzzle; then the page is
 // loaded again and `check` must be true: the puzzle picked up where it
@@ -417,13 +414,6 @@ const RESUMES = {
     check: `doneDots(3)`,
     finish: `for (let clock = 0; clock < 2; clock++) { await tapUntilRight('.ct-choice'); await next(); }`,
   },
-  'coin-count': {
-    play: `const game = await import('/src/games/coin-count.js');
-      await type(game.generate(seed.seedFor(today, 'coin-count')).rounds[0].total); await next();`,
-    check: `doneDots(1) && G.querySelector('.cc-entry').textContent === '?¢'`,
-    finish: `const game = await import('/src/games/coin-count.js');
-      for (const round of game.generate(seed.seedFor(today, 'coin-count')).rounds.slice(1)) { await type(round.total); await next(); }`,
-  },
   'word-search': {
     // Trace the first two words by pressing on their first and last letters.
     play: `const game = await import('/src/games/word-search.js');
@@ -446,7 +436,7 @@ const RESUMES = {
 const EXPECTED = {
   'number-line': 'easy',   // every answer right the first time
   'mystery-word': 'hard',  // never found: the word is shown
-  'coin-count': 'ok',      // two misses, no totals shown
+  'coin-shop': 'ok',       // two misses, no totals shown
   'frog-dice': 'ok',       // one wrong total at the end, none shown
 };
 
