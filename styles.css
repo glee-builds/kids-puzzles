@@ -142,6 +142,7 @@ button {
 .ct-choices,
 .fp-choices,
 .gi-choices,
+.gp-choices,
 .ps-picks {
   display: flex;
   justify-content: center;
@@ -167,7 +168,8 @@ button {
 .sh-question,
 .sc-question,
 .wb-question,
-.mi-question {
+.mi-question,
+.gp-question {
   margin: 4px 0 6px;
   text-align: center;
   font-size: 1.15rem;
@@ -2735,6 +2737,40 @@ button.gr-row {
   border-radius: 50%;
   background: var(--here);
   border: 1px solid var(--outline-dark);
+}
+
+/* ---------- Garden Plots ---------- */
+/* A plot is a field of squares; on fence rounds its edge is a thick brown fence with posts. */
+.gp-plot { display: block; max-width: 100%; }
+.gp-field { fill: color-mix(in srgb, var(--here) 18%, var(--surface)); }
+@supports not (color: color-mix(in srgb, red, blue)) { .gp-field { fill: var(--surface); } }
+.gp-square { fill: var(--here); fill-opacity: 0.55; }
+.gp-edge { fill: none; stroke: var(--text); stroke-width: 0.06; stroke-linejoin: round; }
+.gp-fence { stroke: var(--everyday-ink); stroke-width: 0.16; }
+.gp-post { fill: var(--text); }
+.gp-side { fill: var(--text); font-weight: 800; }
+.gp-missing { fill: var(--numbers-ink); }
+
+.gp-choice {
+  min-width: 84px;
+  font-size: 1.4rem;
+}
+
+/* Home card art: a plot of six squares with a fence. */
+.garden-plots-art {
+  display: grid;
+  grid-template-columns: repeat(3, 11px);
+  gap: 2px;
+  padding: 3px;
+  border: 3px solid var(--bank);
+  border-radius: 4px;
+}
+
+.garden-plots-art i {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--here);
 }
 
 /* ---------- Spell It ---------- */
