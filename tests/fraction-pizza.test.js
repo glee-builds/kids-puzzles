@@ -149,3 +149,30 @@ test('verify turns away a match round with two equal fractions or a pizza missin
   assert.equal(verify(withLast({ pairs: [{ topped: 1, slices: 2 }, { topped: 2, slices: 4 }, { topped: 1, slices: 3 }, { topped: 1, slices: 4 }] })).ok, false);
   assert.equal(verify(withLast({ order: [0, 1, 2, 2] })).ok, false);
 });
+
+test('every level has one number line round a day; levels 1 and 2 go from 0 to 1, level 3 from 0 to 2', () => {
+  for (const level of [1, 2, 3]) {
+    const wholes = level === 3 ? 2 : 1;
+    const spots = new Set();
+    everyDay((key) => {
+      const lines = generate(seed(key), level).rounds.filter((round) => round.kind === 'line');
+      assert.equal(lines.length, 1);
+      const [{ slices, topped, choices, answer }] = lines;
+      assert.equal(lines[0].wholes, wholes);
+      assert.ok(LEVELS[level - 1].line.parts.includes(slices));
+      assert.ok(topped >= 1 && topped < wholes * slices);
+      // The wrong choices are never the same amount as the answer (2/4 when it's 1/2).
+      const amounts = choices.map((text) => text.split('/').map(Number)).map(([top, bottom]) => top / bottom);
+      assert.equal(new Set(amounts).size, 3, choices.join(' '));
+      assert.ok(choices.includes(answer));
+      spots.add(topped / slices >= 1 ? 'one or more' : 'less than one');
+    });
+    // Level 3 sometimes puts the frog on 1 or past it.
+    assert.equal(spots.has('one or more'), level === 3);
+  }
+});
+
+test('the number line hint says to count the hops, not the marks', () => {
+  assert.match(hint({ kind: 'line', slices: 4, topped: 3, wholes: 1 }, '3/5'), /From 0 to 1 is cut into 4 equal parts. Count the hops/);
+  assert.match(hint({ kind: 'line', slices: 3, topped: 4, wholes: 2 }, '4/6'), /Each whole/);
+});

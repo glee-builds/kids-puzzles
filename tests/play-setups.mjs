@@ -92,7 +92,7 @@ export default {
         const fractions = G.querySelectorAll('.fp-match-fraction');
         const pizzas = G.querySelectorAll('.fp-match-pizza');
         for (let i = 0; i < 4; i++) { fractions[i].click(); pizzas[round.order.indexOf(i)].click(); await wait(40); }
-      } else await tapUntilRight(round.kind === 'name' ? '.fp-choice' : '.fp-pick');
+      } else await tapUntilRight(round.kind === 'compare' ? '.fp-pick' : '.fp-choice');
       await next();
     };`,
   // pairs: how many pairs. findPair(n) turns over both cards of pair n; turn(i) turns over card i; of(n) is pair n's two cards.
