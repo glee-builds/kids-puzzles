@@ -4,6 +4,32 @@
 // is loaded again, the puzzle picked up where it left off). Some puzzles
 // have setup code that runs first: see tests/play-setups.mjs.
 export default {
+  // Word parts done and Next pressed: it picks up in the kinds of words.
+  'word-workshop': {
+    play: `await builderRounds(0, 4);`,
+    check: `G.querySelectorAll('.wk-choice').length === 3 && !G.querySelector('.wb-choice')`,
+    finish: `for (const round of kindRounds) { await pickKind(round.tags[round.target]); await next(); }`,
+  },
+  // Two of the big-idea rounds: it picks up on the second paragraph.
+  'reading-clues': {
+    play: `await tapUntilRight('.mi-choice'); await next(); await tapUntilRight('.mi-sentence'); await next();`,
+    check: `doneDots(2) && Boolean(G.querySelector('.mi-choice'))`,
+    finish: `for (let round = 2; round < 4; round++) { await tapUntilRight(round % 2 ? '.mi-sentence' : '.mi-choice'); await next(); }
+      for (let step = 0; step < 8 && !G.classList.contains('finished'); step++) { await tapUntilRight('.wc-choice'); await next(); }`,
+  },
+  // The sharing done and Next pressed: it picks up in the pizzas.
+  'share-and-slice': {
+    play: `for (let round = 0; round < 3; round++) await shareRound();`,
+    check: `Boolean(G.querySelector('.fp-question, .fp-check, .fp-choice, .fp-pick')) && !G.querySelector('.sh-all')`,
+    finish: `for (const round of slices) await pizzaRound(round);`,
+  },
+  // Two hops done: the frog picks up on the third.
+  'number-hunt': {
+    play: `await type(spots[1]); await type(spots[2]);`,
+    check: `G.querySelectorAll('.nl-dot-done').length === 2`,
+    finish: `for (const spot of spots.slice(3)) await type(spot); await next();
+      for (const round of mysteries) { await suspect(round.answer); await next(); }`,
+  },
   // One turn each, then load again: both boxes stay filled, and the player rolls next.
   'frog-dice': {
     play: `await playTurn();`,
@@ -15,52 +41,11 @@ export default {
     check: `G.querySelectorAll(".tp-place-done").length === 2 && G.querySelectorAll(".tp-piece-used").length === 2`,
     finish: `for (const i of order.slice(2)) await put(i, i);`,
   },
-  'word-kinds': {
-    play: `for (const round of rounds.slice(0, 2)) await playRound(round);`,
-    check: `doneDots(2) && G.querySelectorAll('.wk-choice').length === 3`,
-    finish: `for (const round of rounds.slice(2)) await playRound(round);`,
-  },
-  'main-idea': {
-    play: `await tapUntilRight('.mi-choice'); await next(); await tapUntilRight('.mi-sentence'); await next();`,
-    check: `doneDots(2) && Boolean(G.querySelector('.mi-choice'))`,
-    finish: `await tapUntilRight('.mi-choice'); await next(); await tapUntilRight('.mi-sentence'); await next();`,
-  },
-  'word-builder': {
-    play: `for (let round = 0; round < 2; round++) { await tapUntilRight('.wb-choice'); await next(); }`,
-    check: `doneDots(2)`,
-    finish: `for (let round = 0; round < 2; round++) { await tapUntilRight('.wb-choice'); await next(); }`,
-  },
   // The coins done and Next pressed: it picks up in the shop.
   'coin-shop': {
     play: `for (const i of game.COIN_ROUNDS) { await type(puzzle.coins.rounds[i].total); await next(); }`,
     check: `G.querySelectorAll('.sc-choice').length === 3 || Boolean(G.querySelector('.sc-tray'))`,
     finish: `for (const round of shopRounds) { await play(round); await next(); }`,
-  },
-  'number-detective': {
-    play: `const game = await import('/src/games/number-detective.js');
-    const rounds = game.generate(seed.seedFor(today, 'number-detective')).rounds;
-    const tap = async (n) => { [...G.querySelectorAll('.nd-suspect')].find((suspect) => suspect.textContent === String(n)).click(); await wait(); };
-    const wrong = (round) => round.suspects.find((n) => n !== round.answer);
-      await tap(rounds[0].answer); await next(); await tap(wrong(rounds[1]));`,
-    check: `doneDots(1) && G.querySelectorAll('.nd-crossed:disabled').length === 1`,
-    finish: `const game = await import('/src/games/number-detective.js');
-    const rounds = game.generate(seed.seedFor(today, 'number-detective')).rounds;
-    const tap = async (n) => { [...G.querySelectorAll('.nd-suspect')].find((suspect) => suspect.textContent === String(n)).click(); await wait(); };
-    const wrong = (round) => round.suspects.find((n) => n !== round.answer);
-      for (const round of rounds.slice(1)) { await tap(round.answer); await next(); }`,
-  },
-  'share-it-out': {
-    play: `const all = G.querySelector('.sh-all');
-      while (!all.disabled) all.click();
-      G.querySelector('.sh-check').click(); await wait();`,
-    check: `doneDots(0) && G.querySelectorAll('.sh-choice').length === 3 && !G.querySelector('.sh-check')`,
-    finish: `await tapUntilRight('.sh-choice'); await next();
-    for (let round = 1; round < 3; round++) {
-      const all = G.querySelector('.sh-all');
-      while (!all.disabled) all.click();
-      G.querySelector('.sh-check').click(); await wait();
-      await tapUntilRight('.sh-choice'); await next();
-    }`,
   },
   'hoop-shots': {
     play: `const court = G.querySelector('.hs-court');
@@ -78,11 +63,6 @@ export default {
     const shoot = async (go) => { const before = score() + said(); go(); for (let i = 0; i < 80 && score() + said() === before; i++) await wait(100); };
     const enter = () => court.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       for (let shot = 0; shot < 12 && !G.classList.contains('finished'); shot++) await shoot(enter);`,
-  },
-  'fraction-pizza': {
-    play: `for (const round of rounds.slice(0, 2)) await playRound(round);`,
-    check: `doneDots(2)`,
-    finish: `for (const round of rounds.slice(2)) await playRound(round);`,
   },
   'memory-match': {
     play: `await findPair(0); await findPair(1);`,

@@ -15,11 +15,6 @@ export default {
       G.querySelector('.button-row .lw-button').click(); await wait();`,
     check: `doneDots(1) && G.querySelectorAll('.so-slot-locked').length === 1 && G.querySelectorAll('.so-card').length === 3`,
   },
-  // Finish the first step, and answer the second without tapping Next.
-  'word-clues': {
-    play: `await tapUntilRight('.wc-choice'); await next(); await tapUntilRight('.wc-choice');`,
-    check: `G.querySelector('.count-line').textContent === 'Story 2 of 2' && Boolean(G.querySelector('.wc-right')) && !G.querySelector('.next-button').hidden`,
-  },
   // Fix the first sentence, then find the wrong word in the second (but don't fix it yet).
   'fix-sentence': {
     play: `const game = await import('/src/games/fix-sentence.js');

@@ -4,6 +4,47 @@
 // snippet only says what to play. `G`, `seed`, `today`, `wait`, `next`, and
 // `tapUntilRight` come from HELPERS in tests/screens.mjs.
 export default {
+  // Word Workshop: wwPuzzle is today's puzzle; kindRounds are the Word Kinds rounds it plays.
+  'word-workshop': `
+    const ww = await import('/src/games/word-workshop.js');
+    const wk = await import('/src/games/word-kinds.js');
+    const wbItems = (await (await fetch('/data/word-builder.json')).json()).items;
+    const wkItems = (await (await fetch('/data/word-kinds.json')).json()).items;
+    const wwPuzzle = ww.generate(seed.seedFor(today, 'word-workshop'), wbItems, wkItems, dayNumber, 1);
+    const kindRounds = ww.KIND_ROUNDS.map((i) => wwPuzzle.kinds.rounds[i]);
+    const pickKind = async (kind) => { G.querySelectorAll('.wk-choice')[wk.KINDS.indexOf(kind)].click(); await wait(); };
+    const builderRounds = async (from, to) => { for (let round = from; round < to; round++) { await tapUntilRight('.wb-choice'); await next(); } };`,
+  // Share and Slice: ssPuzzle is today's puzzle; slices are the pizza rounds it plays.
+  'share-and-slice': `
+    const ss = await import('/src/games/share-and-slice.js');
+    const ssPuzzle = ss.generate(seed.seedFor(today, 'share-and-slice'), 1);
+    const slices = ss.pizzaRounds(ssPuzzle.pizza).map((i) => ssPuzzle.pizza.rounds[i]);
+    const shareRound = async () => {
+      const all = G.querySelector('.sh-all');
+      while (!all.disabled) all.click();
+      G.querySelector('.sh-check').click(); await wait();
+      await tapUntilRight('.sh-choice'); await next();
+    };
+    const pizzaRound = async (round) => {
+      if (round.kind === 'make') {
+        const parts = G.querySelectorAll('.fp-slice');
+        for (let i = 0; i < round.topped; i++) parts[i].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        G.querySelector('.fp-check').click(); await wait();
+      } else if (round.kind === 'match') {
+        const fractions = G.querySelectorAll('.fp-match-fraction');
+        const pizzas = G.querySelectorAll('.fp-match-pizza');
+        for (let i = 0; i < 4; i++) { fractions[i].click(); pizzas[round.order.indexOf(i)].click(); await wait(40); }
+      } else await tapUntilRight(round.kind === 'compare' ? '.fp-pick' : '.fp-choice');
+      await next();
+    };`,
+  // Number Hunt: spots are where the frog lands; mysteries are the detective's rounds.
+  'number-hunt': `
+    const nh = await import('/src/games/number-hunt.js');
+    const nl = await import('/src/games/number-line.js');
+    const nhPuzzle = nh.generate(seed.seedFor(today, 'number-hunt'), 1);
+    const spots = [0, ...nl.answers(nhPuzzle.line)];
+    const mysteries = nhPuzzle.detective.rounds;
+    const suspect = async (n) => { [...G.querySelectorAll('.nd-suspect')].find((node) => node.textContent === String(n)).click(); await wait(); };`,
   // playTurn() rolls once and fills the best open box (Old Turtle then plays at once).
   // playOn(missFirst) plays turns until the cards are full, adds the total (one
   // wrong total first if missFirst), and presses "All done".
@@ -37,13 +78,6 @@ export default {
       G.querySelector(\`[data-piece="\${piece}"]\`).click(); await wait(60);
       G.querySelector(\`[data-place="\${place}"]\`).dispatchEvent(new MouseEvent("click", { bubbles: true })); await wait(60);
     };`,
-  'word-kinds': `
-        const game = await import('/src/games/word-kinds.js');
-    const { items } = await (await fetch('/data/word-kinds.json')).json();
-    const { rounds } = game.generate(seed.seedFor(today, 'word-kinds'), items, dayNumber);
-    // pick(kind) taps that kind's button. playRound(round) answers a "name" round right and presses Next.
-    const pick = async (kind) => { G.querySelectorAll('.wk-choice')[game.KINDS.indexOf(kind)].click(); await wait(); };
-    const playRound = async (round) => { await pick(round.tags[round.target]); await next(); };`,
   // puzzle: today's Coin Shop; shopRounds: the shop part's rounds. pick(cents) taps a change choice;
   // play(round) plays a shop round (a coin round taps the counting-up coins, then Check).
   'coin-shop': `
@@ -57,22 +91,6 @@ export default {
       G.querySelector('.sc-check').click(); await wait();
     };
     const play = (round) => (round.kind === 'make' ? give(round) : pick(round.answer));`,
-  // rounds: today's 5 rounds. playRound(round) plays one and presses Next.
-  'fraction-pizza': `
-    const game = await import('/src/games/fraction-pizza.js');
-    const { rounds } = game.generate(seed.seedFor(today, 'fraction-pizza'));
-    const playRound = async (round) => {
-      if (round.kind === 'make') {
-        const slices = G.querySelectorAll('.fp-slice');
-        for (let i = 0; i < round.topped; i++) slices[i].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        G.querySelector('.fp-check').click(); await wait();
-      } else if (round.kind === 'match') {
-        const fractions = G.querySelectorAll('.fp-match-fraction');
-        const pizzas = G.querySelectorAll('.fp-match-pizza');
-        for (let i = 0; i < 4; i++) { fractions[i].click(); pizzas[round.order.indexOf(i)].click(); await wait(40); }
-      } else await tapUntilRight(round.kind === 'compare' ? '.fp-pick' : '.fp-choice');
-      await next();
-    };`,
   // pairs: how many pairs. findPair(n) turns over both cards of pair n; turn(i) turns over card i; of(n) is pair n's two cards.
   'memory-match': `
     const game = await import('/src/games/memory-match.js');

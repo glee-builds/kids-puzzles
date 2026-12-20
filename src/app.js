@@ -317,13 +317,24 @@ function mazeRoom() {
 // Some puzzles have levels (`levels` in GAMES). Each one's level goes up
 // after 3 easy days in a row and down after 2 hard ones (src/progress.js),
 // starting the next day, so a puzzle never changes partway through a day.
-const levelFor = (game) => (progress.levels?.[game] || !MERGED_FROM[game]
-  ? progressStore.levelOf(progress, game, playDay)
-  : Math.min(...MERGED_FROM[game].map((old) => progressStore.levelOf(progress, old, playDay))));
+// A merged puzzle with no level of its own starts at the lowest level of the
+// old puzzles that had one (an old puzzle with no levels doesn't count).
+function levelFor(game) {
+  const olds = (MERGED_FROM[game] || []).filter((old) => progress.levels?.[old]);
+  if (progress.levels?.[game] || olds.length === 0) return progressStore.levelOf(progress, game, playDay);
+  return Math.min(...olds.map((old) => progressStore.levelOf(progress, old, playDay)));
+}
 
 // Puzzles made from two old ones (2026-12-20). A merged puzzle starts at the
 // lower of the old puzzles' levels, and takes over their facts to review.
-const MERGED_FROM = { 'times-garden': ['bug-groups', 'garden-rows'], 'coin-shop': ['coin-count', 'shop-change'] };
+const MERGED_FROM = {
+  'times-garden': ['bug-groups', 'garden-rows'],
+  'coin-shop': ['coin-count', 'shop-change'],
+  'word-workshop': ['word-builder', 'word-kinds'],
+  'reading-clues': ['main-idea', 'word-clues'],
+  'share-and-slice': ['share-it-out', 'fraction-pizza'],
+  'number-hunt': ['number-line', 'number-detective'],
+};
 
 /** The first time a merged puzzle opens, its review list is the old puzzles' lists put together. */
 function adoptOldReview(game) {
@@ -381,11 +392,6 @@ const GAMES = {
     how: ["Words are hiding in the letters.", "Slide your finger along a word to find it."],
     art: '<span class="search-art"><span>c</span><span class="search-art-hit">a</span><span>x</span><span>q</span><span class="search-art-hit">n</span><span>o</span><span>e</span><span class="search-art-hit">t</span><span>p</span></span>',
   },
-  'word-clues': {
-    title: 'Word Clues', kind: 'reading', legend: "Use the story's clues to learn a new word", data: () => [part('rich-words', 'words'), DAY],
-    how: ["Read the short story.", "Use its clues to work out what the new word means."],
-    art: '<span class="clue-art"><span class="clue-glass"></span><span class="clue-word">wow</span></span>',
-  },
   'fix-sentence': {
     title: 'Fix the Sentence', kind: 'reading', legend: 'One word is wrong. Find it and fix it!', data: () => [part('fix-sentences', 'sentences'), DAY],
     how: ["One word in the sentence is wrong.", "Tap it, then pick the word that fixes it."],
@@ -400,11 +406,6 @@ const GAMES = {
     title: 'Magic Square', kind: 'numbers', legend: 'Rows, columns, and diagonals all add up the same', levels: 3, data: () => [levelFor('magic-square')],
     how: ["Every row, column, and diagonal adds up to the same number.", "Tap a ? square and type its number."],
     art: '<span class="square-art"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>',
-  },
-  'number-line': {
-    title: 'Number Line Hop', kind: 'numbers', legend: 'Where will the frog land?', levels: 3, data: () => [levelFor('number-line')],
-    how: ["The frog hops along the number line (or, later on, to the nearest ten or hundred).", "Type the number where it will land."],
-    art: '<span class="hop-art"><img class="hop-frog" src="assets/frog.svg" alt=""></span>',
   },
   'find-the-mistake': {
     title: 'Find the Mistake', kind: 'numbers', legend: 'The frog got one step wrong. Find it and fix it!', levels: 2, data: () => [levelFor('find-the-mistake')],
@@ -422,11 +423,6 @@ const GAMES = {
     title: 'Times Garden', kind: 'numbers', legend: 'Count by, bugs in groups, seeds in rows', levels: 4, data: () => [levelFor('times-garden'), reviewFor('times-garden'), DAY],
     how: ["First count by a number and fill in the gaps. Then the bugs: they sit in equal groups on lily pads. Count the groups, and how many in each.", "Last, the garden: each row is a group. Turn the garden, and split the big ones."],
     art: '<span class="bugs-art"><span><i></i><i></i><i></i></span><span><i></i><i></i><i></i></span></span>',
-  },
-  'fraction-pizza': {
-    title: 'Fraction Pizza', kind: 'numbers', legend: 'Fractions, one slice at a time', levels: 3, data: () => [levelFor('fraction-pizza')],
-    how: ['A fraction is part of a whole. 3/4 means 3 of 4 equal slices.', 'The bottom number is how many slices in all. The top number is how many have toppings.'],
-    art: '<span class="pizza-art"></span>',
   },
   'math-mix-ups': {
     title: 'Math Mix-Ups', kind: 'everyday', legend: 'Puzzles that take some thinking', levels: 2, data: () => [DAY],
@@ -474,36 +470,31 @@ const GAMES = {
     how: ['Roll 5 dice. Tap dice to keep them, then roll the rest. You get 3 rolls.', 'Pick a box on the card for your points. Fill all 13, then add up your total to see if you beat Old Turtle!'],
     art: '<span class="fd-art"><i></i><i></i><i></i><i></i><i></i></span>',
   },
-  'share-it-out': {
-    title: "Share It Out", kind: 'numbers', legend: "Share berries equally among frogs", levels: 3, data: () => [levelFor('share-it-out')],
-    how: ["Tap a frog's lily pad to give it a berry. Every frog must get the same number.", "When the pile is empty, press Check. Then pick the dividing fact."],
-    art: "<span class=\"share-it-out-art\">🐸🍓</span>",
-  },
-  'number-detective': {
-    title: "Number Detective", kind: 'numbers', legend: "Use the clues to find the number", levels: 3, data: () => [levelFor('number-detective')],
-    how: ["Read the clues. Only one number fits every clue.", "Tap that number. A wrong tap tells you which clue it breaks."],
-    art: "<span class=\"number-detective-art\"><i>45</i><b>46</b><i>48</i></span>",
-  },
 
-  'main-idea': {
-    title: 'Main Idea Hunt', kind: 'reading', legend: 'Read, then find the big idea', levels: 3, data: () => [part('main-idea', 'passages'), DAY, gamesIn('reading').length, levelFor('main-idea')],
-    how: ['Read the short paragraph. Every sentence in it tells about one big idea.', 'Pick what the paragraph is mostly about, then tap the sentence that answers the question.'],
-    art: '<span class="main-idea-art"><b></b><i></i><i></i><i></i></span>',
-  },
-  'word-builder': {
-    title: "Word Builder", kind: 'reading', legend: "Beginnings and endings change a word", levels: 3, data: () => [part('word-builder', 'items'), DAY, levelFor('word-builder')],
-    how: ["A small part at the start or end of a word changes what it means: un + kind is unkind, which means not kind.", "Pick what the new word means, or pick the part that makes the meaning."],
-    art: "<span class=\"word-builder-art\"><i>un</i><b>kind</b></span>",
-  },
-  'word-kinds': {
-    title: "Word Kinds", kind: 'reading', legend: "Noun, verb, or describing word?", levels: 3, data: () => [part('word-kinds', 'items'), DAY, levelFor('word-kinds')],
-    how: ["A noun is a person, animal, place, or thing. A verb is an action.", "A describing word tells what something is like. Pick the kind of each word."],
-    art: "<span class=\"word-kinds-art\"><span>📦</span><span>🏃</span><span>🎨</span></span>",
-  },
   'tangram-pond': {
     title: "Tangram Pond", kind: 'fun', legend: "Fit the shapes to make a picture", data: () => [DAY],
     how: ["Tap a piece, then tap where it fits in the picture.", "Fill the whole picture!"],
     art: "<svg class=\"tp-art\" viewBox=\"0 0 6 6\" aria-hidden=\"true\"><polygon class=\"tp-go\" points=\"1,3 3,1 5,3\"/><polygon class=\"tp-here\" points=\"1,3 3,3 3,5 1,5\"/><polygon class=\"tp-star\" points=\"3,3 5,3 5,5 3,5\"/></svg>",
+  },
+  'word-workshop': {
+    title: 'Word Workshop', kind: 'reading', legend: 'Word parts, then kinds of words', levels: 3, data: () => [part('word-builder', 'items'), part('word-kinds', 'items'), DAY, levelFor('word-workshop')],
+    how: ["First word parts: a small part at the start or end of a word changes what it means. un + kind is unkind, which means not kind.", "Then kinds of words: a noun is a person, animal, place, or thing, a verb is an action, and a describing word tells what something is like."],
+    art: "<span class=\"word-builder-art\"><i>un</i><b>kind</b></span>",
+  },
+  'reading-clues': {
+    title: 'Reading Clues', kind: 'reading', legend: 'Find the big idea, then learn new words', levels: 3, data: () => [part('main-idea', 'passages'), part('rich-words', 'words'), DAY, gamesIn('reading').length, levelFor('reading-clues')],
+    how: ["First read a short paragraph. Pick what it is mostly about, then tap the sentence that answers the question.", "Then read short stories with new words. Use the clues to work out what each word means."],
+    art: '<span class="main-idea-art"><b></b><i></i><i></i><i></i></span>',
+  },
+  'share-and-slice': {
+    title: 'Share and Slice', kind: 'numbers', legend: 'Share berries, then slice pizzas', levels: 3, data: () => [levelFor('share-and-slice')],
+    how: ["First share berries: every frog must get the same number. Then pick the dividing fact.", "Then the pizzas: a fraction is part of a whole. 3/4 means 3 of 4 equal slices."],
+    art: '<span class="pizza-art"></span>',
+  },
+  'number-hunt': {
+    title: 'Number Hunt', kind: 'numbers', legend: 'Hop the number line, then find the mystery numbers', levels: 3, data: () => [levelFor('number-hunt')],
+    how: ["First the frog hops along the number line (or, later on, to the nearest ten or hundred). Type where it lands.", "Then read the clues. Only one number fits every clue: tap it."],
+    art: "<span class=\"number-detective-art\"><i>45</i><b>46</b><i>48</i></span>",
   },
   maze: {
     title: 'Maze', kind: 'fun', legend: 'Two mazes: trace from the green dot to the star', data: () => [20, undefined, mazeRoom(), false, true],

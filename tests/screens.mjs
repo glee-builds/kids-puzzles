@@ -209,6 +209,27 @@ const HELPERS = `
   const dayNumber = Math.round((new Date(today) - new Date('2026-01-01')) / 86400000);
 `;
 const PLAYS = {
+  'word-workshop': `
+    // Word parts: one wrong meaning first, then all 4 rounds; then 3 kinds of words.
+    [...G.querySelectorAll('.wb-choice')].find((choice) => choice.textContent !== wwPuzzle.builder.rounds[0].answer).click(); await wait();
+    await builderRounds(0, 4);
+    for (const round of kindRounds) { await pickKind(round.tags[round.target]); await next(); }`,
+  'reading-clues': `
+    // The big idea: every round, trying choices and sentences in order (so some are wrong first).
+    for (let round = 0; round < 4; round++) { await tapUntilRight(round % 2 ? '.mi-sentence' : '.mi-choice'); await next(); }
+    // Then the new words, step by step.
+    for (let step = 0; step < 8 && !G.classList.contains('finished'); step++) { await tapUntilRight('.wc-choice'); await next(); }`,
+  'share-and-slice': `
+    G.querySelector('.sh-check').click(); await wait(); // a wrong answer first: nothing is shared yet
+    for (let round = 0; round < 3; round++) await shareRound();
+    for (const round of slices) await pizzaRound(round);`,
+  'number-hunt': `
+    // Every hop right the first time, then one wrong suspect (crossed out) before the mysteries.
+    for (const spot of spots.slice(1)) await type(spot);
+    await next();
+    await suspect(mysteries[0].suspects.find((n) => n !== mysteries[0].answer));
+    if (G.querySelectorAll('.nd-crossed:disabled').length !== 1) throw new Error('the wrong suspect was not crossed out');
+    for (const round of mysteries) { await suspect(round.answer); await next(); }`,
   'frog-dice': `
     // The whole game, then one wrong total before the right one.
     await playOn(true);`,
@@ -216,35 +237,6 @@ const PLAYS = {
         await put(0, order.find((j) => !game.fits(puzzle.pieces[0], puzzle.pieces[j]))); // a wrong place first
     if (G.querySelector(".tp-place-done")) throw new Error("a piece in the wrong place should stay in the tray");
     for (const i of order) await put(i, i);`,
-  'word-kinds': `
-        await pick(game.KINDS.find((kind) => kind !== rounds[0].tags[rounds[0].target])); // one wrong answer first
-    for (const round of rounds) await playRound(round);`,
-  'main-idea': `
-    // Every round to the end, trying choices and sentences in order (so some are wrong first).
-    for (let round = 0; round < 4; round++) { await tapUntilRight(round % 2 ? '.mi-sentence' : '.mi-choice'); await next(); }`,
-  'word-builder': `
-        const game = await import('/src/games/word-builder.js');
-    const items = (await (await fetch('/data/word-builder.json')).json()).items;
-    const { rounds } = game.generate(seed.seedFor(today, 'word-builder'), items, dayNumber, 1);
-    // One wrong meaning first (round 1 is a meaning round), then every round to the end.
-    [...G.querySelectorAll('.wb-choice')].find((choice) => choice.textContent !== rounds[0].answer).click(); await wait();
-    for (let round = 0; round < 4; round++) { await tapUntilRight('.wb-choice'); await next(); }`,
-  'number-detective': `
-        const game = await import('/src/games/number-detective.js');
-    const rounds = game.generate(seed.seedFor(today, 'number-detective')).rounds;
-    const tap = async (n) => { [...G.querySelectorAll('.nd-suspect')].find((suspect) => suspect.textContent === String(n)).click(); await wait(); };
-    const wrong = (round) => round.suspects.find((n) => n !== round.answer);
-    await tap(wrong(rounds[0])); // a wrong suspect first: it is crossed out
-    if (G.querySelectorAll('.nd-crossed:disabled').length !== 1) throw new Error('the wrong suspect was not crossed out');
-    for (const round of rounds) { await tap(round.answer); await next(); }`,
-  'share-it-out': `
-        G.querySelector('.sh-check').click(); await wait(); // a wrong answer first: nothing is shared yet
-    for (let round = 0; round < 3; round++) {
-      const all = G.querySelector('.sh-all');
-      while (!all.disabled) all.click();
-      G.querySelector('.sh-check').click(); await wait();
-      await tapUntilRight('.sh-choice'); await next();
-    }`,
   'hoop-shots': `
     const court = G.querySelector('.hs-court');
     const score = () => G.querySelector('.hs-score').textContent;
@@ -259,9 +251,6 @@ const PLAYS = {
     if (score() !== '0 of 20') throw new Error('a short flick should miss');
     // Then the keyboard's starting shot, which scores 2, until 20.
     for (let shot = 0; shot < 12 && !G.classList.contains('finished'); shot++) await shoot(enter);`,
-  'fraction-pizza': `
-    G.querySelector('.fp-check')?.click(); await wait(); // a wrong answer first, if round 1 is a "make" round
-    for (const round of rounds) await playRound(round);`,
   'memory-match': `
     await turn(of(0)[0]); await turn(of(1)[0]); // two that don't match first
     for (let pair = 0; pair < pairs; pair++) await findPair(pair);`,
@@ -269,10 +258,6 @@ const PLAYS = {
     await place(puzzle.hidden[0], 1); // a wrong animal first
     for (const id of puzzle.hidden) await place(id);`,
   'magic-square': fillBlanks('magic-square'),
-  'number-line': `
-    const game = await import('/src/games/number-line.js');
-    const spots = [0, ...game.answers(game.generate(seed.seedFor(today, 'number-line')))];
-    for (const spot of spots.slice(1)) await type(spot);`,
   'mystery-word': `
     // A made-up word gets a kind message and doesn't use up a try.
     await type('zzzzz'); await wait(350);
@@ -362,7 +347,7 @@ const POKES = {
 
 // The puzzles that have levels. Each is also opened at its top level.
 // (A saved level above a puzzle's top is treated as its top.)
-const TOP_LEVELS = ['number-line', 'main-idea', 'word-kinds', 'word-builder', 'coin-shop', 'number-detective', 'share-it-out', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'garden-plots', 'find-the-mistake', 'clock-time', 'word-search', 'spell-it', 'magic-square', 'times-garden'];
+const TOP_LEVELS = ['number-hunt', 'reading-clues', 'word-workshop', 'coin-shop', 'share-and-slice', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'garden-plots', 'find-the-mistake', 'clock-time', 'word-search', 'spell-it', 'magic-square', 'times-garden'];
 
 // Half-done puzzles: `play` plays part of a puzzle; then the page is
 // loaded again and `check` must be true: the puzzle picked up where it
@@ -418,7 +403,6 @@ const RESUMES = {
 
 // How each played puzzle should be rated, given how PLAYS plays it.
 const EXPECTED = {
-  'number-line': 'easy',   // every answer right the first time
   'mystery-word': 'hard',  // never found: the word is shown
   'coin-shop': 'ok',       // two misses, no totals shown
   'frog-dice': 'ok',       // one wrong total at the end, none shown
