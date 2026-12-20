@@ -28,12 +28,6 @@ export default {
       await type(Number(top) + Number(bottom));
       await tap(G.querySelector('.fd-next'));
     };`,
-  'lily-pad-paths': `
-        const game = await import('/src/games/lily-pad-paths.js');
-    const puzzle = game.generate(seed.seedFor(today, 'lily-pad-paths'), 1);
-    const cell = ([r, c]) => G.querySelector('.lp-cell[data-r="' + r + '"][data-c="' + c + '"]');
-    // join(pair) taps the squares of the stored path for one pair, in order.
-    const join = async (pair) => { for (const square of puzzle.solution[pair]) { cell(square).click(); await wait(30); } };`,
   'tangram-pond': `
         const game = await import("/src/games/tangram-pond.js");
     const puzzle = game.generate(seed.seedFor(today, "tangram-pond"), dayNumber);
@@ -42,25 +36,6 @@ export default {
     const put = async (piece, place) => {
       G.querySelector(\`[data-piece="\${piece}"]\`).click(); await wait(60);
       G.querySelector(\`[data-place="\${place}"]\`).dispatchEvent(new MouseEvent("click", { bubbles: true })); await wait(60);
-    };`,
-  'guess-try-tell': `
-        const game = await import('/src/games/guess-try-tell.js');
-    const data = await (await fetch('/data/experiments.json')).json();
-    const { rounds } = game.generate(seed.seedFor(today, 'guess-try-tell'), data, dayNumber, 1);
-    const tap = async (selector, k) => { G.querySelectorAll(selector)[k].click(); await wait(); };
-    // Press "Try it!" and wait until the experiment is over (the next step or the end of the round shows).
-    const tryIt = async () => { G.querySelector('.gtt-go').click(); for (let i = 0; i < 40 && !G.querySelector('.gtt-tell') && !G.querySelector('.gtt-learn'); i++) await wait(100); };
-    const why = (round) => round.reasons.findIndex((r) => r.id === round.answer);
-    // playRound(round) guesses, explains, tries it, tells what happened, picks why, and presses Next.
-    // A fair test (level 3) picks the fair pair and tries it.
-    const playRound = async (round) => {
-      if (round.kind === 'fair') { await tap('.gtt-option', round.answer); await tryIt(); await next(); return; }
-      await tap('.gtt-guess .gtt-choice', 0);
-      await tap('.gtt-explain .gtt-choice', 0);
-      await tryIt();
-      await tap('.gtt-tell .gtt-choice', round.kind === 'one' ? ['yes', 'no'].indexOf(game.outcomeOf(round)) : round.pick);
-      await tap('.gtt-why .gtt-choice', why(round));
-      await next();
     };`,
   'word-kinds': `
         const game = await import('/src/games/word-kinds.js');

@@ -406,11 +406,6 @@ const GAMES = {
     how: ["The frog hops along the number line (or, later on, to the nearest ten or hundred).", "Type the number where it will land."],
     art: '<span class="hop-art"><img class="hop-frog" src="assets/frog.svg" alt=""></span>',
   },
-  'fact-families': {
-    title: 'Fact Families', kind: 'numbers', legend: 'Three numbers make four facts. Drag them in!', levels: 3, data: () => [levelFor('fact-families')],
-    how: ["Three numbers make four facts.", "Drag the numbers into each fact to light up the house."],
-    art: '<span class="house-art"><span class="house-art-roof"></span><span class="house-art-body"><span></span><span></span></span></span>',
-  },
   'find-the-mistake': {
     title: 'Find the Mistake', kind: 'numbers', legend: 'The frog got one step wrong. Find it and fix it!', levels: 2, data: () => [levelFor('find-the-mistake')],
     how: ["The frog made one mistake.", "Tap the step that is wrong, then fix it."],
@@ -458,11 +453,6 @@ const GAMES = {
     title: 'Coin Shop', kind: 'everyday', legend: 'Count the coins, then give the change', levels: 3, data: () => [levelFor('coin-shop')],
     how: ["First count the coins. Start with the biggest one and count on.", "Then run the shop: count up from the price to what the customer paid."],
     art: '<span class="coins-art"><i>10¢</i><i>5¢</i><i>1¢</i></span>',
-  },
-  'dot-to-dot': {
-    title: 'Dot to Dot', kind: 'fun', legend: 'Count on to draw a picture', data: () => [DAY],
-    how: ["The dots don't count 1, 2, 3. They count by 3s, 4s, or 6s!", 'Tap each dot in order, or slide your finger from dot to dot.'],
-    art: '<svg class="dots-art" viewBox="0 0 40 40" aria-hidden="true"><polyline points="6,32 20,8 34,32"/><circle cx="6" cy="32" r="5"/><circle cx="20" cy="8" r="5"/><circle cx="34" cy="32" r="5"/></svg>',
   },
   'pond-sudoku': {
     title: 'Pond Sudoku', kind: 'fun', legend: 'One of each in every row, column, and box', levels: 3, data: () => [levelFor('pond-sudoku')],
@@ -514,16 +504,6 @@ const GAMES = {
     title: "Tangram Pond", kind: 'fun', legend: "Fit the shapes to make a picture", data: () => [DAY],
     how: ["Tap a piece, then tap where it fits in the picture.", "Fill the whole picture!"],
     art: "<svg class=\"tp-art\" viewBox=\"0 0 6 6\" aria-hidden=\"true\"><polygon class=\"tp-go\" points=\"1,3 3,1 5,3\"/><polygon class=\"tp-here\" points=\"1,3 3,3 3,5 1,5\"/><polygon class=\"tp-star\" points=\"3,3 5,3 5,5 3,5\"/></svg>",
-  },
-  'lily-pad-paths': {
-    title: "Lily Pad Paths", kind: 'fun', legend: "Join each pair of animals with a path", levels: 3, data: () => [levelFor('lily-pad-paths')],
-    how: ["Put your finger on an animal and trace across the pads to its match.", "Paths go up, down, left or right, and may not cross or share a pad."],
-    art: "<span class=\"lily-pad-paths-art\"><i>🐸</i><i>●</i><i>🐸</i><i>🦆</i><i>▲</i><i>🦆</i></span>",
-  },
-  'guess-try-tell': {
-    title: 'Guess, Try, Tell', kind: 'fun', legend: 'Guess first, then try it and find out why', levels: 3, data: () => [loadJson('data/experiments.json'), DAY, levelFor('guess-try-tell')],
-    how: ['Make a guess. There is no wrong guess!', 'Press "Try it!" to see what happens, tap what you saw, then pick why it happened.'],
-    art: '<span class="guess-try-tell-art">🍉<i>?</i></span>',
   },
   maze: {
     title: 'Maze', kind: 'fun', legend: 'Two mazes: trace from the green dot to the star', data: () => [20, undefined, mazeRoom(), false, true],

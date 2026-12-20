@@ -15,10 +15,4 @@ export default {
     check: `G.querySelectorAll('.nl-dot-done').length === 2
       && G.querySelector('.nl-line').getAttribute('aria-label').endsWith('The frog is on ' + G.querySelector('.nl-from').textContent + '.')`,
   },
-  'fact-families': {
-    // The roof numbers are whole, part, part. One wrong fact, then both adding facts.
-    play: `const tap = async (order) => { for (const i of order) G.querySelectorAll('.ff-num')[i].click(); await wait(1100); };
-      await tap([0, 1, 2]); await tap([1, 2, 0]); await tap([2, 1, 0]);`,
-    check: `G.querySelectorAll('.ff-light-lit').length === 2 && G.querySelector('.ff-op').textContent === '−'`,
-  },
 };

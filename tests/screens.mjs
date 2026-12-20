@@ -212,31 +212,10 @@ const PLAYS = {
   'frog-dice': `
     // The whole game, then one wrong total before the right one.
     await playOn(true);`,
-  'lily-pad-paths': `
-        cell(puzzle.solution[0][1]).click(); await wait(30); // no animal is picked yet, so nothing happens
-    if (G.querySelector('.lp-path')) throw new Error('a path started away from an animal');
-    for (let pair = 0; pair < puzzle.pairs.length; pair++) await join(pair);`,
   'tangram-pond': `
         await put(0, order.find((j) => !game.fits(puzzle.pieces[0], puzzle.pieces[j]))); // a wrong place first
     if (G.querySelector(".tp-place-done")) throw new Error("a piece in the wrong place should stay in the tray");
     for (const i of order) await put(i, i);`,
-  'guess-try-tell': `
-        // Round 1: a tell that is wrong first (it only says "Look again"), then a wrong reason (crossed out), then the rest.
-    const first = rounds[0];
-    await tap('.gtt-guess .gtt-choice', 0);
-    if (!G.querySelector('.gtt-explain')) throw new Error('a guess should be followed by "Why do you think so?"');
-    await tap('.gtt-explain .gtt-choice', 0);
-    await tryIt();
-    const seen = first.kind === 'one' ? ['yes', 'no'].indexOf(game.outcomeOf(first)) : first.pick;
-    await tap('.gtt-tell .gtt-choice', 1 - seen);
-    if (!G.querySelector('.gtt-tell')) throw new Error('a wrong "what happened" should stay on that step');
-    await tap('.gtt-tell .gtt-choice', seen);
-    await tap('.gtt-why .gtt-choice', first.reasons.findIndex((r) => r.id !== first.answer));
-    if (!G.querySelector('.gtt-crossed')) throw new Error('a wrong reason was not crossed out');
-    await tap('.gtt-why .gtt-choice', why(first));
-    if (!G.querySelector('.gtt-learn')) throw new Error("the idea of the day was not taught after the round");
-    await next();
-    for (const round of rounds.slice(1)) await playRound(round);`,
   'word-kinds': `
         await pick(game.KINDS.find((kind) => kind !== rounds[0].tags[rounds[0].target])); // one wrong answer first
     for (const round of rounds) await playRound(round);`,
@@ -289,10 +268,6 @@ const PLAYS = {
   'pond-sudoku': `
     await place(puzzle.hidden[0], 1); // a wrong animal first
     for (const id of puzzle.hidden) await place(id);`,
-  'dot-to-dot': `
-    const dots = [...G.querySelectorAll('.dd-dot')];
-    dots.at(-1).click(); await wait(60); // a wrong dot first
-    for (const dot of dots) { dot.click(); await wait(60); }`,
   'magic-square': fillBlanks('magic-square'),
   'number-line': `
     const game = await import('/src/games/number-line.js');
@@ -381,7 +356,7 @@ const POKES = {
 
 // The puzzles that have levels. Each is also opened at its top level.
 // (A saved level above a puzzle's top is treated as its top.)
-const TOP_LEVELS = ['number-line', 'main-idea', 'guess-try-tell', 'lily-pad-paths', 'word-kinds', 'word-builder', 'coin-shop', 'number-detective', 'share-it-out', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'garden-plots', 'find-the-mistake', 'clock-time', 'word-search', 'spell-it', 'magic-square', 'fact-families', 'times-garden'];
+const TOP_LEVELS = ['number-line', 'main-idea', 'word-kinds', 'word-builder', 'coin-shop', 'number-detective', 'share-it-out', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'garden-plots', 'find-the-mistake', 'clock-time', 'word-search', 'spell-it', 'magic-square', 'times-garden'];
 
 // Half-done puzzles: `play` plays part of a puzzle; then the page is
 // loaded again and `check` must be true: the puzzle picked up where it
