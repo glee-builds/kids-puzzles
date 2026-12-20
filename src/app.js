@@ -419,8 +419,8 @@ const GAMES = {
 
 
   'times-garden': {
-    title: 'Times Garden', kind: 'numbers', legend: 'Bugs in groups, seeds in rows: times facts', levels: 4, data: () => [levelFor('times-garden'), reviewFor('times-garden')],
-    how: ["First the bugs: they sit in equal groups on lily pads. Count the groups, and how many in each.", "Then the garden: each row is a group. Turn the garden, and split the big ones."],
+    title: 'Times Garden', kind: 'numbers', legend: 'Count by, bugs in groups, seeds in rows', levels: 4, data: () => [levelFor('times-garden'), reviewFor('times-garden'), DAY],
+    how: ["First count by a number and fill in the gaps. Then the bugs: they sit in equal groups on lily pads. Count the groups, and how many in each.", "Last, the garden: each row is a group. Turn the garden, and split the big ones."],
     art: '<span class="bugs-art"><span><i></i><i></i><i></i></span><span><i></i><i></i><i></i></span></span>',
   },
   'fraction-pizza': {

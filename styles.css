@@ -2231,6 +2231,47 @@ button.fs-word {
 .grp-groups { color: var(--numbers-ink); font-weight: 800; }
 .grp-size { color: var(--size-ink); font-weight: 800; }
 
+/* ---------- Count By (the first part of Times Garden) ---------- */
+
+.cb-ask {
+  margin: 4px 0 6px;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* The row of hops: 6 numbers, 3 to a line so 3-digit numbers fit. */
+.cb-hops {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+  margin: 4px auto 10px;
+}
+
+.cb-hop {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+/* A gap: dashed until filled. The one being typed has a thick outline. */
+.cb-gap { border-style: dashed; color: var(--muted); }
+.cb-now { border: 3px solid var(--words-ink); color: var(--text); }
+
+/* Found: teal with a check. Shown after 3 tries: no check. */
+.cb-right { border-color: var(--here); color: var(--size-ink); }
+.cb-right::after { content: ' ✓'; font-size: 1rem; }
+.cb-shown { border-style: dotted; color: var(--muted); }
+
+.cb .np-pad { margin-top: auto; }
+
 .grp-question { min-height: 3em; }
 
 .grp-ask {

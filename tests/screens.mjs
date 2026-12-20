@@ -311,6 +311,12 @@ const PLAYS = {
     G.querySelector('[data-across="' + spot.up + '"][data-up="' + spot.across + '"]')?.click(); await wait();
     G.querySelector('[data-across="' + spot.across + '"][data-up="' + spot.up + '"]').click();`,
   'times-garden': `
+    // Count by: one wrong number first, then fill every gap of both rows.
+    const tg = await import('/src/games/times-garden.js');
+    const tgPuzzle = tg.generate(seed.seedFor(today, 'times-garden'), 1, [], dayNumber);
+    await type(999);
+    if (!message().startsWith('Not quite')) throw new Error('a wrong count-by number should say Not quite');
+    for (const row of tgPuzzle.count.rounds) { for (const gap of row.gaps) await type(row.numbers[gap]); await next(); }
     // The bugs: match, then add the pads.
     await tapUntilRight('.grp-picture'); await next();
     for (const pad of G.querySelectorAll('button.grp-pad')) pad.click();
@@ -371,7 +377,10 @@ const RESUMES = {
   },
   // The bugs done and Next pressed: it picks up in the garden.
   'times-garden': {
-    play: `await tapUntilRight('.grp-picture'); await next();
+    play: `const tg = await import('/src/games/times-garden.js');
+        const tgPuzzle = tg.generate(seed.seedFor(today, 'times-garden'), 1, [], dayNumber);
+      for (const row of tgPuzzle.count.rounds) { for (const gap of row.gaps) await type(row.numbers[gap]); await next(); }
+      await tapUntilRight('.grp-picture'); await next();
       for (const pad of G.querySelectorAll('button.grp-pad')) pad.click(); await wait();
       await tapUntilRight('.grp-choice'); await next();`,
     check: `Boolean(G.querySelector('.gr-turn')) && !G.querySelector('.grp-picture')`,
