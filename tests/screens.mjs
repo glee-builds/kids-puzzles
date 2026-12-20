@@ -343,20 +343,13 @@ const PLAYS = {
     const rounds = game.generate(seed.seedFor(today, 'coin-count')).rounds;
     await type(99); await type(98);          // two misses on the first handful
     for (const round of rounds) { await type(round.total); await next(); }`,
-  'bug-groups': `
+  'times-garden': `
+    // The bugs: match, then add the pads.
     await tapUntilRight('.grp-picture'); await next();
     for (const pad of G.querySelectorAll('button.grp-pad')) pad.click();
     await wait();
     await tapUntilRight('.grp-choice'); await next();
-    const [, pads, bugs] = G.querySelector('.grp-ask').textContent.match(/(\\d+) × (\\d+)/);
-    const more = G.querySelectorAll('[aria-label^="More"]');
-    for (let i = 1; i < Number(pads); i++) more[0].click();
-    for (let i = 1; i < Number(bugs); i++) more[1].click();
-    G.querySelector('.grp-check').click();`,
-  'garden-rows': `
-    for (const row of G.querySelectorAll('button.gr-row')) row.click();
-    await wait();
-    await tapUntilRight('.grp-choice'); await next();
+    // On to the garden: turn it, then split the big fact.
     G.querySelector('.gr-turn').click(); await wait(900);
     await tapUntilRight('.grp-choice'); await next();
     await tapUntilRight('.grp-choice');`,
@@ -391,7 +384,7 @@ const POKES = {
 
 // The puzzles that have levels. Each is also opened at its top level.
 // (A saved level above a puzzle's top is treated as its top.)
-const TOP_LEVELS = ['number-line', 'main-idea', 'guess-try-tell', 'lily-pad-paths', 'word-kinds', 'word-builder', 'shop-change', 'number-detective', 'share-it-out', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'garden-plots', 'find-the-mistake', 'clock-time', 'coin-count', 'word-search', 'spell-it', 'magic-square', 'fact-families', 'bug-groups', 'garden-rows'];
+const TOP_LEVELS = ['number-line', 'main-idea', 'guess-try-tell', 'lily-pad-paths', 'word-kinds', 'word-builder', 'shop-change', 'number-detective', 'share-it-out', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'garden-plots', 'find-the-mistake', 'clock-time', 'coin-count', 'word-search', 'spell-it', 'magic-square', 'fact-families', 'times-garden'];
 
 // Half-done puzzles: `play` plays part of a puzzle; then the page is
 // loaded again and `check` must be true: the puzzle picked up where it
@@ -404,10 +397,12 @@ const RESUMES = {
     check: `[...G.querySelectorAll('.wg-tile')].slice(0, 10).map((tile) => tile.textContent.toLowerCase()).join('') === 'zebrahappy'`,
     finish: `for (const word of ['pizza', 'lemon', 'robot', 'candy']) { await type(word); await wait(350); }`,
   },
-  'bug-groups': { play: `await tapUntilRight('.grp-picture'); await next();`, check: `doneDots(1) && !G.querySelector('.grp-picture')` },
-  'garden-rows': {
-    play: `for (const row of G.querySelectorAll('button.gr-row')) row.click(); await wait(); await tapUntilRight('.grp-choice'); await next();`,
-    check: `doneDots(1) && Boolean(G.querySelector('.gr-turn'))`,
+  // The bugs done and Next pressed: it picks up in the garden.
+  'times-garden': {
+    play: `await tapUntilRight('.grp-picture'); await next();
+      for (const pad of G.querySelectorAll('button.grp-pad')) pad.click(); await wait();
+      await tapUntilRight('.grp-choice'); await next();`,
+    check: `Boolean(G.querySelector('.gr-turn')) && !G.querySelector('.grp-picture')`,
   },
   'spell-it': { play: `await tapUntilRight('.sp-choice'); await next();`, check: `doneDots(1)` },
   'math-mix-ups': { play: `G.querySelector('.mm-heat-2').click(); await wait(); await tapUntilRight('.mm-choice'); await next();`, check: `doneDots(1) && G.querySelector('.mm-heat-on').textContent.includes('Spicy')` },

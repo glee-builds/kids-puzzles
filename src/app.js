@@ -177,7 +177,7 @@ function finishGame(game, result) {
   const firstTime = !progressStore.isFinished(progress, playDay, game);
   progress = progressStore.recordFinish(progress, playDay, game);
   if (firstTime) {
-    progress = progressStore.recordResult(progress, playDay, game, result, { maxLevel: GAMES[game].levels || 1 });
+    progress = progressStore.recordResult(progress, playDay, game, result, { maxLevel: GAMES[game].levels || 1, startLevel: levelFor(game) });
     if (result?.practiced) progress = progressStore.recordReview(progress, game, DAY, result);
     if (result?.missed) progress = progressStore.recordMisses(progress, game, playDay, result.missed);
   }
@@ -249,7 +249,7 @@ function drawWeek() {
   note.hidden = puzzles < 2;
   // Spell It and the times puzzles say how many words and facts they practiced.
   const words = progressStore.itemsThisWeek(progress, today, ['spell-it']);
-  const facts = progressStore.itemsThisWeek(progress, today, ['bug-groups', 'garden-rows']);
+  const facts = progressStore.itemsThisWeek(progress, today, ['times-garden', 'bug-groups', 'garden-rows']);
   const learned = [words ? `${words} words spelled` : '', facts ? `${facts} times facts` : ''].filter(Boolean);
   note.textContent = `This week: ${[`${puzzles} puzzles on ${days} day${days === 1 ? '' : 's'}`, ...learned].join(' · ')}. Nice work!`;
 }
@@ -317,7 +317,21 @@ function mazeRoom() {
 // Some puzzles have levels (`levels` in GAMES). Each one's level goes up
 // after 3 easy days in a row and down after 2 hard ones (src/progress.js),
 // starting the next day, so a puzzle never changes partway through a day.
-const levelFor = (game) => progressStore.levelOf(progress, game, playDay);
+const levelFor = (game) => (progress.levels?.[game] || !MERGED_FROM[game]
+  ? progressStore.levelOf(progress, game, playDay)
+  : Math.min(...MERGED_FROM[game].map((old) => progressStore.levelOf(progress, old, playDay))));
+
+// Puzzles made from two old ones (2026-12-20). A merged puzzle starts at the
+// lower of the old puzzles' levels, and takes over their facts to review.
+const MERGED_FROM = { 'times-garden': ['bug-groups', 'garden-rows'] };
+
+/** The first time a merged puzzle opens, its review list is the old puzzles' lists put together. */
+function adoptOldReview(game) {
+  const olds = MERGED_FROM[game];
+  if (!olds || progress.review?.[game] || !olds.some((old) => progress.review?.[old]?.length)) return;
+  progress = { ...progress, review: { ...progress.review, [game]: olds.flatMap((old) => progress.review[old] || []) } };
+  saveProgress();
+}
 
 // Spelling words and times facts that were missed come back a few days
 // later (see recordReview in src/progress.js). These are the ones due now.
@@ -407,15 +421,12 @@ const GAMES = {
     how: ["Read the story problem carefully.", "One number doesn't help. Tap it, then solve the problem."],
     art: '<span class="think-art"><span>12</span><span class="think-q">?</span><span>7</span></span>',
   },
-  'bug-groups': {
-    title: 'Bug Groups', kind: 'numbers', legend: 'Equal groups make times facts', levels: 4, data: () => [levelFor('bug-groups'), reviewFor('bug-groups')],
-    how: ["Bugs sit in equal groups on lily pads.", "Count the groups, and how many are in each one."],
+
+
+  'times-garden': {
+    title: 'Times Garden', kind: 'numbers', legend: 'Bugs in groups, seeds in rows: times facts', levels: 4, data: () => [levelFor('times-garden'), reviewFor('times-garden')],
+    how: ["First the bugs: they sit in equal groups on lily pads. Count the groups, and how many in each.", "Then the garden: each row is a group. Turn the garden, and split the big ones."],
     art: '<span class="bugs-art"><span><i></i><i></i><i></i></span><span><i></i><i></i><i></i></span></span>',
-  },
-  'garden-rows': {
-    title: 'Garden Rows', kind: 'numbers', legend: 'Rows of seeds make times facts', levels: 4, data: () => [levelFor('garden-rows'), reviewFor('garden-rows')],
-    how: ["Seeds grow in rows. Each row is a group.", "Add the rows, turn the garden, and split the big ones."],
-    art: '<span class="garden-art"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>',
   },
   'fraction-pizza': {
     title: 'Fraction Pizza', kind: 'numbers', legend: 'Fractions, one slice at a time', levels: 3, data: () => [levelFor('fraction-pizza')],
@@ -442,6 +453,7 @@ const GAMES = {
     how: ["The short hand points to the hour. The long hand points to the minutes.", "Pick the time the clock shows. Some clocks ask what time it will be a few minutes later."],
     art: '<span class="clock-art"><i></i><b></b></span>',
   },
+
   'coin-count': {
     title: 'Coin Count', kind: 'everyday', legend: 'Count the coins', levels: 3, data: () => [levelFor('coin-count')],
     how: ["Count the coins. Start with the biggest one and count on.", "Type how many cents, then press Check."],
@@ -482,12 +494,12 @@ const GAMES = {
     how: ["Read the clues. Only one number fits every clue.", "Tap that number. A wrong tap tells you which clue it breaks."],
     art: "<span class=\"number-detective-art\"><i>45</i><b>46</b><i>48</i></span>",
   },
+
   'shop-change': {
     title: "Shop Change", kind: 'everyday', legend: "Give the right change", levels: 3, data: () => [levelFor('shop-change')],
     how: ["A customer buys something. Count up from the price to what they paid.", "Pick the change, or tap coins to make it and press Check."],
     art: "<span class=\"shop-change-art\">🍎<i>5¢</i></span>",
-  },
-  'main-idea': {
+  },  'main-idea': {
     title: 'Main Idea Hunt', kind: 'reading', legend: 'Read, then find the big idea', levels: 3, data: () => [part('main-idea', 'passages'), DAY, gamesIn('reading').length, levelFor('main-idea')],
     how: ['Read the short paragraph. Every sentence in it tells about one big idea.', 'Pick what the paragraph is mostly about, then tap the sentence that answers the question.'],
     art: '<span class="main-idea-art"><b></b><i></i><i></i><i></i></span>',
@@ -611,6 +623,7 @@ function sessionFor(name, puzzle) {
 
 /** Load a game's file and data, make today's puzzle, and draw it. */
 async function startGame(name) {
+  adoptOldReview(name);
   const { file = name, data = () => [] } = GAMES[name];
   const area = document.getElementById(`game-${name}`);
   try {
@@ -748,7 +761,7 @@ function drawInsights(area) {
       note: `${GAMES[game].title} · ${practicing ? '● Still practicing' : '★ Got it now'}`,
       right: plural(count, 'day'),
     })))
-    : notYet('Not enough yet. Nothing has been missed in Spell It, Bug Groups, or Garden Rows.'));
+    : notYet('Not enough yet. Nothing has been missed in Spell It or Times Garden.'));
 
   area.append(make('h2', 'gu-heading', 'Hardest lately'));
   area.append(make('p', 'gu-level', 'Hard days out of the last 10 played. Hard means help was needed, or 4 or more misses.'));
