@@ -727,6 +727,67 @@ VIEWS.stickers = document.querySelector('.app').appendChild(
 VIEWS['grown-ups'] = document.querySelector('.app').appendChild(
   makeScreen('grown-ups', { title: 'For Grown-Ups', legend: 'Everything here stays on this phone, unless you turn on sync.' }));
 
+/** A word or fact as a grown-up reads it: "3x4" becomes "3 × 4". */
+const itemText = (item) => item.replace(/^(\d+)x(\d+)$/, '$1 × $2');
+
+/** A short list on the grown-up page: each row has a title, an optional note, and a number on the right. */
+function guList(rows) {
+  const list = make('ul', 'gu-games');
+  for (const { title, note, right } of rows) {
+    const row = make('li', 'gu-game');
+    const about = make('span', 'gu-about');
+    about.append(make('span', '', title));
+    if (note) about.append(make('span', 'gu-note', note));
+    row.append(about, make('span', 'gu-times', right));
+    list.append(row);
+  }
+  return list;
+}
+
+/**
+ * Favorites, the words and facts missed most, and the puzzles that have been
+ * hard lately. Counting began 2026-11-29 (stats and misses in src/progress.js),
+ * so each part says "Not enough yet" until there is something to show.
+ */
+function drawInsights(area) {
+  const notYet = (text) => make('p', 'gu-level', text);
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+  area.append(make('h2', 'gu-heading', 'Picks most'));
+  area.append(make('p', 'gu-level', 'Played again after finishing (no gift for that), then picked from All puzzles.'));
+  const picks = progressStore.picksMost(progress).filter(({ game }) => game in GAMES);
+  area.append(picks.length
+    ? guList(picks.map(({ game, replays, chosen }) => ({
+      title: GAMES[game].title,
+      note: [replays ? `played again ${plural(replays, 'time')}` : '', chosen ? `picked on ${plural(chosen, 'day')}` : ''].filter(Boolean).join(' · '),
+      right: '',
+    })))
+    : notYet('Not enough yet. This fills in as puzzles get played again or picked from All puzzles.'));
+
+  area.append(make('h2', 'gu-heading', 'Most missed'));
+  area.append(make('p', 'gu-level', 'Spelling words and times facts that went wrong, and on how many days.'));
+  const missed = progressStore.mostMissed(progress).filter(({ game }) => game in GAMES);
+  area.append(missed.length
+    ? guList(missed.map(({ game, item, count, practicing }) => ({
+      title: itemText(item),
+      note: `${GAMES[game].title} · ${practicing ? '● Still practicing' : '★ Got it now'}`,
+      right: plural(count, 'day'),
+    })))
+    : notYet('Not enough yet. Nothing has been missed in Spell It, Bug Groups, or Garden Rows.'));
+
+  area.append(make('h2', 'gu-heading', 'Hardest lately'));
+  area.append(make('p', 'gu-level', 'Hard days out of the last 10 played. Hard means help was needed, or 4 or more misses.'));
+  const { played, hard } = progressStore.hardestLately(progress);
+  const hardRows = hard.filter(({ game }) => game in GAMES);
+  area.append(hardRows.length
+    ? guList(hardRows.map(({ game, hard: count, days }) => ({
+      title: GAMES[game].title,
+      note: '',
+      right: `${count} of ${days}`,
+    })))
+    : notYet(played ? 'Nothing has been hard lately.' : 'Not enough yet. A puzzle needs 3 days played first.'));
+}
+
 function drawGrownUps() {
   const area = document.getElementById('game-grown-ups');
   area.replaceChildren();
@@ -750,6 +811,8 @@ function drawGrownUps() {
     for (const text of groupLines) groups.append(make('li', 'gu-game', text));
     area.append(groups);
   }
+
+  drawInsights(area);
 
   // The last 4 weeks, oldest first, with today in the last square.
   area.append(make('h2', 'gu-heading', 'Last 4 weeks'));
