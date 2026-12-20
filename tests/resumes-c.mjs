@@ -30,6 +30,11 @@ export default {
     check: `doneDots(2) && G.querySelectorAll('.wk-choice').length === 3`,
     finish: `for (const round of rounds.slice(2)) await playRound(round);`,
   },
+  'main-idea': {
+    play: `await tapUntilRight('.mi-choice'); await next(); await tapUntilRight('.mi-sentence'); await next();`,
+    check: `doneDots(2) && Boolean(G.querySelector('.mi-choice'))`,
+    finish: `await tapUntilRight('.mi-choice'); await next(); await tapUntilRight('.mi-sentence'); await next();`,
+  },
   'word-builder': {
     play: `for (let round = 0; round < 2; round++) { await tapUntilRight('.wb-choice'); await next(); }`,
     check: `doneDots(2)`,

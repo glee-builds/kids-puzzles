@@ -166,7 +166,8 @@ button {
 .gi-ask,
 .sh-question,
 .sc-question,
-.wb-question {
+.wb-question,
+.mi-question {
   margin: 4px 0 6px;
   text-align: center;
   font-size: 1.15rem;
@@ -4856,6 +4857,77 @@ button.gr-row {
 }
 
 .word-builder-art i { border-style: dashed; border-color: var(--go); }
+
+/* ---------- Main Idea Hunt ---------- */
+/* Right answers use .grp-right (a teal ring and a check mark). */
+
+.mi-stage { gap: 12px; }
+
+/* The paragraph: a card of easy-to-read text. */
+.mi-passage {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+/* In a detail round each sentence is a button, one under the other. */
+.mi-sentences {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.mi-sentence {
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+/* Shown after 3 tries: a dashed edge, not the check of a found one. */
+.mi-shown.grp-right { border-style: dashed; }
+
+.mi-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.mi-choice {
+  padding: 6px 14px;
+  font-size: 1.1rem;
+}
+
+/* Home card art: a title bar over three lines of text. */
+.main-idea-art {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 46px;
+}
+
+.main-idea-art b,
+.main-idea-art i {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--words-ink);
+}
+
+.main-idea-art b { width: 70%; height: 7px; background: var(--go); }
 
 /* ---------- Word Kinds ---------- */
 /* Right answers use .grp-right (a teal ring and a check mark). */
