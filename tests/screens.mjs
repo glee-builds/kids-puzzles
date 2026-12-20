@@ -240,6 +240,9 @@ const PLAYS = {
   'word-kinds': `
         await pick(game.KINDS.find((kind) => kind !== rounds[0].tags[rounds[0].target])); // one wrong answer first
     for (const round of rounds) await playRound(round);`,
+  'main-idea': `
+    // Every round to the end, trying choices and sentences in order (so some are wrong first).
+    for (let round = 0; round < 4; round++) { await tapUntilRight(round % 2 ? '.mi-sentence' : '.mi-choice'); await next(); }`,
   'word-builder': `
         const game = await import('/src/games/word-builder.js');
     const items = (await (await fetch('/data/word-builder.json')).json()).items;
@@ -386,7 +389,7 @@ const POKES = {
 
 // The puzzles that have levels. Each is also opened at its top level.
 // (A saved level above a puzzle's top is treated as its top.)
-const TOP_LEVELS = ['guess-try-tell', 'lily-pad-paths', 'word-kinds', 'word-builder', 'shop-change', 'number-detective', 'share-it-out', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'clock-time', 'coin-count', 'word-search', 'spell-it', 'magic-square', 'fact-families', 'bug-groups', 'garden-rows'];
+const TOP_LEVELS = ['main-idea', 'guess-try-tell', 'lily-pad-paths', 'word-kinds', 'word-builder', 'shop-change', 'number-detective', 'share-it-out', 'fraction-pizza', 'memory-match', 'pond-sudoku', 'math-mix-ups', 'graph-it', 'clock-time', 'coin-count', 'word-search', 'spell-it', 'magic-square', 'fact-families', 'bug-groups', 'garden-rows'];
 
 // Half-done puzzles: `play` plays part of a puzzle; then the page is
 // loaded again and `check` must be true: the puzzle picked up where it

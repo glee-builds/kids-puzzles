@@ -482,6 +482,11 @@ const GAMES = {
     how: ["A customer buys something. Count up from the price to what they paid.", "Pick the change, or tap coins to make it and press Check."],
     art: "<span class=\"shop-change-art\">🍎<i>5¢</i></span>",
   },
+  'main-idea': {
+    title: 'Main Idea Hunt', kind: 'reading', legend: 'Read, then find the big idea', levels: 3, data: () => [part('main-idea', 'passages'), DAY, gamesIn('reading').length, levelFor('main-idea')],
+    how: ['Read the short paragraph. Every sentence in it tells about one big idea.', 'Pick what the paragraph is mostly about, then tap the sentence that answers the question.'],
+    art: '<span class="main-idea-art"><b></b><i></i><i></i><i></i></span>',
+  },
   'word-builder': {
     title: "Word Builder", kind: 'reading', legend: "Beginnings and endings change a word", levels: 3, data: () => [part('word-builder', 'items'), DAY, levelFor('word-builder')],
     how: ["A small part at the start or end of a word changes what it means: un + kind is unkind, which means not kind.", "Pick what the new word means, or pick the part that makes the meaning."],

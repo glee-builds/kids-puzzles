@@ -1,0 +1,644 @@
+{
+ "passages": [
+  {
+   "id": "sea-otters",
+   "sentences": [
+    "Sea otters spend almost their whole lives in the ocean.",
+    "They float on their backs to eat and rest.",
+    "To keep from drifting apart while they sleep, they often hold paws or wrap up in seaweed.",
+    "Their thick fur keeps them warm in cold water."
+   ],
+   "main": "How sea otters live in the ocean",
+   "tooSmall": "Sea otters hold paws",
+   "notIt": "How river otters play",
+   "tooBig": "Animals of the world",
+   "titles": [
+    "Life on the Water",
+    "Thick, Warm Fur",
+    "The River Race"
+   ],
+   "ask": "how sea otters stay together while they sleep",
+   "answer": 2
+  },
+  {
+   "id": "honeybees",
+   "sentences": [
+    "A honeybee hive is a busy place.",
+    "The queen bee lays all the eggs.",
+    "Worker bees gather nectar, make honey, and keep the hive clean.",
+    "In summer, one hive can hold tens of thousands of bees."
+   ],
+   "main": "Bees in a hive have different jobs",
+   "tooSmall": "Bees make honey",
+   "notIt": "How ants dig tunnels",
+   "tooBig": "All about insects",
+   "titles": [
+    "Everyone Has a Job",
+    "The Queen's Crown",
+    "Ants at Work"
+   ],
+   "ask": "who lays the eggs",
+   "answer": 1
+  },
+  {
+   "id": "cactus",
+   "sentences": [
+    "Cactus plants grow in hot, dry deserts.",
+    "Their thick stems store water for a long time.",
+    "Sharp spines keep thirsty animals from taking a bite.",
+    "Some cactus roots spread out wide, just under the ground, to catch rain quickly."
+   ],
+   "main": "How cactus plants live in the desert",
+   "tooSmall": "Cactus spines are sharp",
+   "notIt": "Why leaves change color in fall",
+   "tooBig": "Plants all over the world",
+   "titles": [
+    "Made for the Desert",
+    "Pointy Spines",
+    "A Rainy Forest"
+   ],
+   "ask": "how a cactus keeps animals away",
+   "answer": 2
+  },
+  {
+   "id": "volcanoes",
+   "sentences": [
+    "A volcano is an opening in the ground where hot melted rock comes out.",
+    "Deep under the ground, rock can get so hot that it melts.",
+    "When the melted rock pushes up and spills out, it is called lava.",
+    "As lava cools, it turns into hard rock and can make the volcano taller."
+   ],
+   "main": "How a volcano works",
+   "tooSmall": "Lava cools into rock",
+   "notIt": "How rivers reach the sea",
+   "tooBig": "Things in nature",
+   "titles": [
+    "Fire from Under the Ground",
+    "Cool Rock",
+    "The Snowy Peak"
+   ],
+   "ask": "what melted rock is called once it spills out",
+   "answer": 2
+  },
+  {
+   "id": "emperor-penguins",
+   "sentences": [
+    "Emperor penguins live in Antarctica, one of the coldest places on Earth.",
+    "After the mother lays an egg, the father keeps it on his feet.",
+    "He covers it with a warm fold of skin for about two months.",
+    "During that time, the fathers huddle close together to stay warm."
+   ],
+   "main": "How penguin fathers keep eggs warm",
+   "tooSmall": "Antarctica is very cold",
+   "notIt": "How penguins catch fish",
+   "tooBig": "Birds that cannot fly",
+   "titles": [
+    "Dad on Egg Duty",
+    "The Coldest Place",
+    "Fishing Day"
+   ],
+   "ask": "where the father keeps the egg",
+   "answer": 1
+  },
+  {
+   "id": "bats",
+   "sentences": [
+    "Many bats hunt for insects at night.",
+    "They make high squeaks as they fly.",
+    "The sound bounces off bugs and comes back to the bat's ears.",
+    "By listening to the echoes, a bat can find a moth even in the dark."
+   ],
+   "main": "How bats use sound to find food",
+   "tooSmall": "Bats fly at night",
+   "notIt": "How birds fly south",
+   "tooBig": "Animals of the night",
+   "titles": [
+    "Seeing with Sound",
+    "A Moth's Wings",
+    "Flying South"
+   ],
+   "ask": "what bounces off the bugs",
+   "answer": 2
+  },
+  {
+   "id": "rainbows",
+   "sentences": [
+    "A rainbow can appear when the sun shines while rain is falling.",
+    "Sunlight looks white, but it is really made of many colors.",
+    "Raindrops bend the light and spread the colors apart.",
+    "That is why a rainbow shows red, orange, yellow, green, blue, and violet."
+   ],
+   "main": "How rainbows are made",
+   "tooSmall": "Rainbows have red in them",
+   "notIt": "Why thunder is loud",
+   "tooBig": "Light and color everywhere",
+   "titles": [
+    "Colors in the Sky",
+    "Red and Violet",
+    "The Loud Storm"
+   ],
+   "ask": "what spreads the colors apart",
+   "answer": 2
+  },
+  {
+   "id": "ants",
+   "sentences": [
+    "Ants are tiny, but they are very strong for their size.",
+    "Some ants can carry things many times heavier than their own bodies.",
+    "When food is too big for one ant, a group works together to move it.",
+    "They lift it up and walk it home to their nest."
+   ],
+   "main": "Ants are strong and work together",
+   "tooSmall": "Ants have nests",
+   "notIt": "How spiders spin webs",
+   "tooBig": "Bugs in the garden",
+   "titles": [
+    "Small but Mighty",
+    "Home to the Nest",
+    "The Spider's Web"
+   ],
+   "ask": "what ants do when food is too big for one ant",
+   "answer": 2
+  },
+  {
+   "id": "maple-syrup",
+   "sentences": [
+    "Maple syrup starts inside maple trees.",
+    "In late winter, people make a small hole in a tree and collect its clear, watery sap.",
+    "Then they boil the sap for hours until most of the water is gone.",
+    "It takes about forty buckets of sap to make one bucket of syrup."
+   ],
+   "main": "How maple syrup is made",
+   "tooSmall": "Sap is clear and watery",
+   "notIt": "How pancakes are cooked",
+   "tooBig": "Foods people eat",
+   "titles": [
+    "From Tree to Table",
+    "Forty Buckets",
+    "Pancake Morning"
+   ],
+   "ask": "how much sap it takes to make one bucket of syrup",
+   "answer": 3
+  },
+  {
+   "id": "camels",
+   "sentences": [
+    "Camels are built for life in the desert.",
+    "Long eyelashes keep blowing sand out of their eyes.",
+    "Wide, flat feet help them walk on soft sand without sinking.",
+    "The humps on their backs store fat, which gives them energy when food is hard to find."
+   ],
+   "main": "How camels are made for the desert",
+   "tooSmall": "Camels have long eyelashes",
+   "notIt": "How horses win races",
+   "tooBig": "Animals people ride",
+   "titles": [
+    "Desert Travelers",
+    "Long Eyelashes",
+    "The Big Race"
+   ],
+   "ask": "what a camel's hump stores",
+   "answer": 3
+  },
+  {
+   "id": "moon",
+   "sentences": [
+    "The moon does not make its own light.",
+    "The light we see is sunlight bouncing off it.",
+    "As the moon travels around Earth, we see different amounts of its sunny side.",
+    "That is why the moon seems to change shape, from a thin sliver to a full circle."
+   ],
+   "main": "Why the moon looks different from night to night",
+   "tooSmall": "The moon can look like a sliver",
+   "notIt": "How rockets reach space",
+   "tooBig": "Things in outer space",
+   "titles": [
+    "The Changing Moon",
+    "A Thin Sliver",
+    "Rocket Launch"
+   ],
+   "ask": "where the moon's light comes from",
+   "answer": 1
+  },
+  {
+   "id": "octopus",
+   "sentences": [
+    "An octopus has many clever ways to stay safe.",
+    "It can change the color of its skin to match the rocks around it.",
+    "If a hungry fish comes close, it can squirt a cloud of dark ink and swim away.",
+    "Its soft body can even squeeze into tiny cracks to hide."
+   ],
+   "main": "How an octopus stays safe",
+   "tooSmall": "An octopus has a soft body",
+   "notIt": "How whales sing",
+   "tooBig": "Life in the ocean",
+   "titles": [
+    "Hide and Escape",
+    "Dark Ink",
+    "Whale Songs"
+   ],
+   "ask": "what an octopus squirts at a hungry fish",
+   "answer": 2
+  },
+  {
+   "id": "seeds",
+   "sentences": [
+    "Plants cannot walk, but their seeds still travel.",
+    "Some seeds, like dandelion seeds, have fluffy parts that float on the wind.",
+    "Others have tiny hooks that stick to animal fur.",
+    "Coconuts can even float across the sea to a new beach."
+   ],
+   "main": "How seeds travel to new places",
+   "tooSmall": "Dandelion seeds are fluffy",
+   "notIt": "How flowers smell sweet",
+   "tooBig": "Everything about plants",
+   "titles": [
+    "Seeds on the Move",
+    "Fluffy Dandelions",
+    "Sweet Flowers"
+   ],
+   "ask": "how some seeds hitch a ride on animals",
+   "answer": 2
+  },
+  {
+   "id": "firefighters",
+   "sentences": [
+    "Firefighters do much more than put out fires.",
+    "They help people who are hurt in accidents.",
+    "They rescue people from floods and teach kids how to stay safe.",
+    "At the station, they check and clean their trucks and gear every day."
+   ],
+   "main": "Firefighters have many jobs",
+   "tooSmall": "Firefighters clean their trucks",
+   "notIt": "How police cars are painted",
+   "tooBig": "People who work in a town",
+   "titles": [
+    "Helpers in Many Ways",
+    "A Clean Truck",
+    "The Police Parade"
+   ],
+   "ask": "what firefighters do with their trucks every day",
+   "answer": 3
+  },
+  {
+   "id": "salmon",
+   "sentences": [
+    "Salmon go on an amazing trip.",
+    "They hatch in a stream and then swim down to the ocean.",
+    "After a few years in the sea, they swim all the way back to the stream where they hatched.",
+    "On the way, they leap up waterfalls and swim against strong currents."
+   ],
+   "main": "The long trip salmon take",
+   "tooSmall": "Salmon hatch in streams",
+   "notIt": "How sharks hunt",
+   "tooBig": "Fish of the world",
+   "titles": [
+    "The Journey Home",
+    "Waterfall Jump",
+    "Shark Bay"
+   ],
+   "ask": "what salmon leap up on their way home",
+   "answer": 3
+  },
+  {
+   "id": "heart",
+   "sentences": [
+    "Your heart is a muscle about the size of your fist.",
+    "It pumps blood all through your body, day and night.",
+    "The blood carries air and food to every part of you.",
+    "When you run and play, your heart beats faster to keep up."
+   ],
+   "main": "What your heart does",
+   "tooSmall": "Your heart is the size of a fist",
+   "notIt": "How your teeth grow",
+   "tooBig": "The whole human body",
+   "titles": [
+    "The Body's Pump",
+    "A Fist-Sized Muscle",
+    "Growing Teeth"
+   ],
+   "ask": "what your blood carries",
+   "answer": 2
+  },
+  {
+   "id": "hibernation",
+   "sentences": [
+    "Some animals sleep through most of the winter.",
+    "This long rest is called hibernation.",
+    "Before winter comes, animals like ground squirrels eat lots of food and store it as fat.",
+    "While they hibernate, their hearts beat slowly and their bodies stay cool, so the fat lasts until spring."
+   ],
+   "main": "How some animals rest through winter",
+   "tooSmall": "Ground squirrels eat a lot",
+   "notIt": "Why birds sing in spring",
+   "tooBig": "Animals in every season",
+   "titles": [
+    "The Long Winter Nap",
+    "A Big Meal",
+    "Birds in Spring"
+   ],
+   "ask": "what animals do before winter comes",
+   "answer": 2
+  },
+  {
+   "id": "library",
+   "sentences": [
+    "A library is full of books you can borrow for free.",
+    "You pick a book, check it out with a library card, and bring it home.",
+    "When you finish, you return it so someone else can read it.",
+    "Many libraries also have story times, computers, and games."
+   ],
+   "main": "How a library works",
+   "tooSmall": "Libraries have computers",
+   "notIt": "How books are printed",
+   "tooBig": "Places in a town",
+   "titles": [
+    "Borrow and Return",
+    "Computer Time",
+    "The Printing Press"
+   ],
+   "ask": "what you do when you finish a library book",
+   "answer": 2
+  },
+  {
+   "id": "lightning",
+   "sentences": [
+    "Lightning is a giant spark of electricity in the sky.",
+    "It happens when tiny bits of ice bump around inside a storm cloud.",
+    "Lightning heats the air so fast that the air makes a loud boom.",
+    "That boom is the sound we call thunder."
+   ],
+   "main": "What lightning and thunder are",
+   "tooSmall": "Storm clouds have ice in them",
+   "notIt": "How snowflakes form",
+   "tooBig": "Every kind of weather",
+   "titles": [
+    "Spark and Boom",
+    "Ice in the Clouds",
+    "Snowflake Shapes"
+   ],
+   "ask": "what makes the loud boom",
+   "answer": 2
+  },
+  {
+   "id": "elephants",
+   "sentences": [
+    "An elephant's trunk is its nose and upper lip joined together.",
+    "It can pick up something as small as a peanut.",
+    "Elephants also use their trunks to drink by spraying water into their mouths.",
+    "They even say hello by touching other elephants with their trunks."
+   ],
+   "main": "The many ways elephants use their trunks",
+   "tooSmall": "A trunk can pick up a peanut",
+   "notIt": "How elephants sleep",
+   "tooBig": "Big animals",
+   "titles": [
+    "A Nose That Does It All",
+    "One Little Peanut",
+    "Time for Bed"
+   ],
+   "ask": "how elephants use their trunks to drink",
+   "answer": 2
+  },
+  {
+   "id": "recycling",
+   "sentences": [
+    "Recycling turns old things into new things.",
+    "Used paper can be mashed into pulp and made into new paper.",
+    "Old plastic bottles can be melted and turned into things like park benches.",
+    "When we recycle, less trash ends up buried in the ground."
+   ],
+   "main": "How recycling turns old things into new ones",
+   "tooSmall": "Paper can be mashed into pulp",
+   "notIt": "How to plant a garden",
+   "tooBig": "Taking care of the Earth",
+   "titles": [
+    "Old Into New",
+    "Paper Pulp",
+    "Garden Day"
+   ],
+   "ask": "what old plastic bottles can become",
+   "answer": 2
+  },
+  {
+   "id": "spiders",
+   "sentences": [
+    "Spiders make silk inside their bodies.",
+    "The silk comes out of tiny tubes near the back of the spider.",
+    "Some spiders weave it into sticky webs to catch insects.",
+    "Others use silk to wrap their eggs or to float through the air on the wind."
+   ],
+   "main": "The ways spiders make and use silk",
+   "tooSmall": "Some webs are sticky",
+   "notIt": "How bees make wax",
+   "tooBig": "Creepy crawly animals",
+   "titles": [
+    "Silk Spinners",
+    "A Sticky Web",
+    "Bee Wax"
+   ],
+   "ask": "where the silk comes out",
+   "answer": 1
+  },
+  {
+   "id": "coral-reefs",
+   "sentences": [
+    "A coral reef looks like rock, but it is built by tiny animals called coral.",
+    "Each coral makes a hard shell around its soft body.",
+    "Over many years, millions of these shells pile up into a reef.",
+    "Fish, crabs, and turtles find food and shelter there."
+   ],
+   "main": "How tiny coral build a big reef",
+   "tooSmall": "Coral have soft bodies",
+   "notIt": "How sand dunes form",
+   "tooBig": "The whole ocean",
+   "titles": [
+    "Tiny Builders",
+    "Soft Bodies",
+    "Shifting Sand"
+   ],
+   "ask": "who finds food and shelter on a reef",
+   "answer": 3
+  },
+  {
+   "id": "bread",
+   "sentences": [
+    "Bread rises because of yeast.",
+    "Yeast is a tiny living thing that is mixed into the dough.",
+    "It eats sugar and gives off bubbles of gas.",
+    "The bubbles get trapped in the dough and make it puff up, so the bread is soft and light."
+   ],
+   "main": "How yeast makes bread rise",
+   "tooSmall": "Yeast is mixed into dough",
+   "notIt": "How butter is made",
+   "tooBig": "Cooking in the kitchen",
+   "titles": [
+    "Bubbles in the Bread",
+    "Mixing Dough",
+    "Churning Butter"
+   ],
+   "ask": "what yeast gives off",
+   "answer": 2
+  },
+  {
+   "id": "owls",
+   "sentences": [
+    "Owls are made to hunt at night.",
+    "Their big eyes help them see in very little light.",
+    "Soft edges on their feathers let them fly almost without a sound.",
+    "They can also turn their heads very far to look behind them."
+   ],
+   "main": "How owls are made for hunting at night",
+   "tooSmall": "Owls have big eyes",
+   "notIt": "How hawks build nests",
+   "tooBig": "Birds of every kind",
+   "titles": [
+    "Silent Night Hunters",
+    "Big Eyes",
+    "Nest Building"
+   ],
+   "ask": "how owls fly so quietly",
+   "answer": 2
+  },
+  {
+   "id": "glaciers",
+   "sentences": [
+    "A glacier is a huge river of ice that moves very slowly.",
+    "It forms where more snow falls each winter than melts each summer.",
+    "Over many years, the snow presses down into thick ice.",
+    "As a glacier slides downhill, it scrapes the land and can carve out wide valleys."
+   ],
+   "main": "How glaciers form and shape the land",
+   "tooSmall": "Glaciers are made of ice",
+   "notIt": "How deserts get so hot",
+   "tooBig": "Land and water on Earth",
+   "titles": [
+    "Rivers of Ice",
+    "Winter Snow",
+    "Hot Desert Days"
+   ],
+   "ask": "what a glacier can carve out",
+   "answer": 3
+  },
+  {
+   "id": "teeth",
+   "sentences": [
+    "People get two sets of teeth in their lives.",
+    "The first set is called baby teeth, and most children have twenty of them.",
+    "Around age six, baby teeth start to fall out.",
+    "Bigger adult teeth grow in to take their place."
+   ],
+   "main": "How people get two sets of teeth",
+   "tooSmall": "Adult teeth are bigger",
+   "notIt": "How to brush your teeth",
+   "tooBig": "Taking care of your body",
+   "titles": [
+    "Two Sets of Teeth",
+    "Twenty Teeth",
+    "Brushing Time"
+   ],
+   "ask": "how many baby teeth most children have",
+   "answer": 1
+  },
+  {
+   "id": "monarchs",
+   "sentences": [
+    "Every fall, monarch butterflies fly south to warmer places.",
+    "Some travel more than two thousand miles to forests in Mexico.",
+    "There they gather by the millions on the same trees.",
+    "In spring, they head north again to lay eggs on milkweed plants."
+   ],
+   "main": "The long trip monarch butterflies make",
+   "tooSmall": "Monarchs gather on trees",
+   "notIt": "How moths find light",
+   "tooBig": "Insects with wings",
+   "titles": [
+    "The Great Butterfly Trip",
+    "Milkweed Plants",
+    "Moths at Night"
+   ],
+   "ask": "where monarchs lay their eggs",
+   "answer": 3
+  },
+  {
+   "id": "snowflakes",
+   "sentences": [
+    "Every snowflake starts high up in a cold cloud.",
+    "A tiny drop of water freezes into a speck of ice.",
+    "As the speck falls, more water freezes onto it, and it grows six arms.",
+    "No two snowflakes grow in exactly the same way, so each one looks a little different."
+   ],
+   "main": "How a snowflake forms",
+   "tooSmall": "Clouds can be very cold",
+   "notIt": "How hail dents cars",
+   "tooBig": "Winter weather",
+   "titles": [
+    "Born in a Cloud",
+    "Six Arms",
+    "Hailstorm"
+   ],
+   "ask": "how many arms a snowflake grows",
+   "answer": 2
+  },
+  {
+   "id": "hummingbirds",
+   "sentences": [
+    "Hummingbirds are some of the smallest birds in the world.",
+    "They flap their wings so fast that the wings hum.",
+    "Hummingbirds can hover in one spot and even fly backward.",
+    "They need lots of energy, so they sip sweet nectar from hundreds of flowers each day."
+   ],
+   "main": "What makes hummingbirds special fliers",
+   "tooSmall": "Their wings hum",
+   "notIt": "How eagles catch fish",
+   "tooBig": "Birds that live in the woods",
+   "titles": [
+    "Tiny Super Fliers",
+    "The Humming Sound",
+    "Eagle Eyes"
+   ],
+   "ask": "how hummingbirds get their energy",
+   "answer": 3
+  },
+  {
+   "id": "lighthouses",
+   "sentences": [
+    "A lighthouse is a tall tower near the sea with a bright light at the top.",
+    "At night, its light warns ships about rocks and shallow water.",
+    "Each lighthouse flashes in its own pattern, so sailors can tell which one they see.",
+    "Today, most lighthouses run on their own without a keeper."
+   ],
+   "main": "How lighthouses help ships stay safe",
+   "tooSmall": "Lighthouses are tall",
+   "notIt": "How boats are built",
+   "tooBig": "Life by the sea",
+   "titles": [
+    "Lights That Guide Ships",
+    "A Tall Tower",
+    "Building a Boat"
+   ],
+   "ask": "how sailors can tell lighthouses apart",
+   "answer": 2
+  },
+  {
+   "id": "earthworms",
+   "sentences": [
+    "Earthworms help gardens grow.",
+    "As they tunnel through the dirt, they make spaces for air and water to reach plant roots.",
+    "They eat old leaves and leave behind waste that makes the soil rich.",
+    "A garden with lots of worms is usually a healthy garden."
+   ],
+   "main": "How earthworms help gardens",
+   "tooSmall": "Worms eat old leaves",
+   "notIt": "How to pick tomatoes",
+   "tooBig": "Animals that live underground",
+   "titles": [
+    "Garden Helpers",
+    "Old Leaves",
+    "Tomato Time"
+   ],
+   "ask": "what worms leave behind that makes soil rich",
+   "answer": 2
+  }
+ ]
+}
