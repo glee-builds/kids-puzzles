@@ -208,3 +208,15 @@ test('the same day and the same screen always make the same maze', () => {
   const room = ROOMS['tall phone'];
   assert.deepEqual(generate(seedForDay('2026-11-14'), SMALL_SIZE, undefined, room), generate(seedForDay('2026-11-14'), SMALL_SIZE, undefined, room));
 });
+
+test('the Maze screen has two mazes a day: the second has another outline, and both are perfect mazes', () => {
+  const room = { width: 335, height: 397 }; // a phone held upright
+  everyDay((key) => {
+    const pair = generate(seedForDay(key), SMALL_SIZE, undefined, room, false, true);
+    assert.ok(pair.then, key);
+    assert.notEqual(pair.shape, pair.then.shape, key);
+    assert.ok(verify(pair).ok && verify(pair.then).ok, key);
+    // The first maze is the same one as before there were two on one screen.
+    assert.deepEqual({ ...pair, then: undefined }, { ...generate(seedForDay(key), SMALL_SIZE, undefined, room), then: undefined });
+  }, 120);
+});

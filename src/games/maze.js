@@ -1,10 +1,10 @@
 // maze.js: trace a path through a maze with your finger.
 //
-// There are two mazes a day, Maze 1 and Maze 2, both about 20 by 20 squares
-// (the same code; the app asks for the second one). A maze isn't always a
-// square: each has a different outline (a round pond, a lily pad, a
-// diamond...), and the day's two never share one. Squares outside the
-// outline aren't part of it.
+// There are two mazes a day, one after the other on the Maze screen, both
+// about 20 by 20 squares (`pair` in generate: the second maze is
+// `puzzle.then`). A maze isn't always a square: each has a different
+// outline (a round pond, a lily pad, a diamond...), and the day's two never
+// share one. Squares outside the outline aren't part of it.
 //
 // The grid is shaped to fit the screen (`gridFor`): tall and narrow on a
 // phone, close to square on an iPad held upright, wide on one held
@@ -98,8 +98,10 @@ export function gridFor(size, room) {
  * out). `shape` picks the outline by name; left out, the seed picks one.
  * `room` is the space on the screen ({ width, height }); see gridFor.
  * `second` makes the day's second maze: other paths, and another outline.
+ * `pair` makes both: the first, with the second as its `then`.
  */
-export function generate(seed, size = SIZE, shape, room, second = false) {
+export function generate(seed, size = SIZE, shape, room, second = false, pair = false) {
+  if (pair) return { ...generate(seed, size, shape, room), then: generate(seed, size, shape, room, true) };
   // A different size gets different random numbers.
   const names = Object.keys(SHAPES);
   const first = createRandom(seed + (size - SIZE)).pick(names); // the first maze's outline
@@ -281,6 +283,30 @@ export function verify(puzzle) {
  * and helped is how many times Hint was pressed.
  */
 export function render(container, puzzle, onDone, session = {}) {
+  if (!puzzle.then) return renderOne(container, puzzle, onDone, session);
+  // Two mazes in a row. What is saved says which one is being played
+  // (`part`), and how many hints the first one used (`firstHints`).
+  const saved = session.saved || {};
+  const sessionFor = (part, extra = {}) => ({
+    saved: (saved.part || 1) === part ? saved : null,
+    save: (snapshot) => session.save?.({ ...snapshot, part, ...extra }),
+  });
+  const playSecond = (firstHints) => {
+    container.classList.remove('finished');
+    renderOne(container, puzzle.then, ({ status, misses, helped }) => onDone({ status, misses, helped: helped + firstHints }),
+      sessionFor(2, { firstHints }), { intro: 'Maze 2 of 2. Trace from the green dot to the star.' });
+  };
+  if (saved.part === 2) return playSecond(Number(saved.firstHints) || 0);
+  renderOne(container, puzzle, ({ helped }) => {
+    session.save?.({ part: 2, path: [], hints: 0, firstHints: helped });
+    const next = button('button next-button', 'Next maze →', () => playSecond(helped));
+    container.querySelector('.mz-message').textContent = 'You made it to the star! One more maze.';
+    container.append(next);
+  }, sessionFor(1), { intro: 'Maze 1 of 2. Put your finger on the green dot and trace to the star.' });
+}
+
+/** One maze. `intro` is the first line of the message. */
+function renderOne(container, puzzle, onDone, session = {}, { intro } = {}) {
   let state = start(puzzle);
   let hint = [];
   let wrongTurnSaid = false;
@@ -302,7 +328,7 @@ export function render(container, puzzle, onDone, session = {}) {
   container.replaceChildren();
   container.classList.add('mz');
 
-  const message = liveMessage('mz-message', 'Put your finger on the green dot and trace to the star.');
+  const message = liveMessage('mz-message', intro || 'Put your finger on the green dot and trace to the star.');
 
   const grid = make('div', 'mz-grid');
   const { cols = puzzle.size, rows = puzzle.size } = puzzle;

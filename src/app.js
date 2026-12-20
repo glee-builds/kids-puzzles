@@ -518,14 +518,9 @@ const GAMES = {
     art: '<span class="guess-try-tell-art">🍉<i>?</i></span>',
   },
   maze: {
-    title: 'Maze 1', kind: 'fun', legend: 'Trace from the green dot to the star', data: () => [20, undefined, mazeRoom()],
-    how: ["Find the way through the maze.", "Put your finger on the green dot and trace the path."],
+    title: 'Maze', kind: 'fun', legend: 'Two mazes: trace from the green dot to the star', data: () => [20, undefined, mazeRoom(), false, true],
+    how: ["Find the way through two mazes, one after the other.", "Put your finger on the green dot and trace the path."],
     art: '<span class="maze-art"></span>',
-  },
-  'maze-2': {
-    title: 'Maze 2', kind: 'fun', file: 'maze', legend: 'One more maze, with a new shape', data: () => [20, undefined, mazeRoom(), true],
-    how: ["Here is today's second maze.", "Put your finger on the green dot and trace the path."],
-    art: '<span class="maze-art maze-art-2"></span>',
   },
 };
 
