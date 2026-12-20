@@ -9,7 +9,9 @@
 //   4. Find the spot: "across 4, up 2" on a grid.
 // Levels: level 1 reads one number straight off the graph; level 2 compares
 // and adds, and the story has to be worked out ("2 more ducks than
-// frogs"); level 3 counts by 2s on the side of the graph and has two steps.
+// frogs"); level 3 counts by 2s on the side of the graph and has two steps;
+// level 4 counts by 5s, and its first question always takes two steps ("How
+// many more frogs and ducks together than fish?").
 
 import { nextRound } from '../rounds.js';
 import { createRandom } from '../seed.js';
@@ -18,7 +20,9 @@ import { make, button, wiggle, roundFrame, shape, markRight } from '../ui.js';
 
 export const ROUNDS = ['read', 'build', 'line', 'spot'];
 export const MAX_TRIES = 3; // tries at building a graph before it's shown
-const clampLevel = (level = 1) => Math.min(Math.max(level, 1), 3);
+const clampLevel = (level = 1) => Math.min(Math.max(level, 1), 4);
+// How much each line on a bar graph's side counts by, at each level.
+const stepFor = (level) => [1, 1, 2, 5][level - 1];
 
 // What the graphs are about: a title and four things to count.
 export const THEMES = [
@@ -45,8 +49,24 @@ function differentNumbers(random, count, low, high, step = 1) {
 function ask(random, level, names, values) {
   const [a, b] = random.shuffle(names.map((_, i) => i)).slice(0, 2);
   const [big, small] = values[a] >= values[b] ? [a, b] : [b, a];
-  const kinds = [['one'], ['more', 'both'], ['more', 'both', 'all']][level - 1];
+  const kinds = [['one'], ['more', 'both'], ['more', 'both', 'all'], ['twoStep']][level - 1];
   const asks = random.pick(kinds);
+  if (asks === 'twoStep') {
+    // Two of them together, compared with a third that is smaller than the two together.
+    let x;
+    let y;
+    let z;
+    do [x, y, z] = random.shuffle(names.map((_, i) => i));
+    while (values[x] + values[y] <= values[z]);
+    const together = values[x] + values[y];
+    const step = values.every((n) => n % 5 === 0) ? 5 : 1;
+    return {
+      asks,
+      text: `How many more ${names[x]} and ${names[y]} together than ${names[z]}?`,
+      answer: together - values[z],
+      near: [together, Math.abs(values[x] - values[z]) || together + values[z], together - values[z] + step],
+    };
+  }
   if (asks === 'one') {
     return { asks, text: `How many ${names[a]}?`, answer: values[a], near: [values[b], values[a] + 1] };
   }
@@ -80,8 +100,8 @@ function readRound(random, level, theme) {
     const question = ask(random, level, names, counts.map((n) => n * each));
     return { kind: 'read', graph: 'pictures', title: theme.title, names, counts, each, ...question, choices: choicesFor(question.answer, [counts[0], ...question.near]) };
   }
-  const step = level === 3 ? 2 : 1;
-  const values = differentNumbers(random, names.length, step, level === 3 ? 20 : 10, step);
+  const step = stepFor(level);
+  const values = differentNumbers(random, names.length, step, { 1: 10, 2: 10, 3: 20, 4: 50 }[level], step);
   const question = ask(random, level, names, values);
   return { kind: 'read', graph: 'bars', title: theme.title, names, values, step, ...question, choices: choicesFor(question.answer, question.near) };
 }
@@ -89,7 +109,7 @@ function readRound(random, level, theme) {
 /** Round 2: a story; the player builds its bar graph. */
 function buildRound(random, level, theme) {
   const [x, y, z] = random.shuffle(theme.things).slice(0, 3);
-  const step = level === 3 ? 2 : 1;
+  const step = stepFor(level);
   const top = level === 3 ? 16 : 9;
   let values;
   let story;
@@ -104,12 +124,12 @@ function buildRound(random, level, theme) {
     values = [first, first + more, first - fewer];
     story = `There are ${first} ${x}. There are ${more} more ${y} than ${x}. There are ${fewer} fewer ${z} than ${x}.`;
   }
-  return { kind: 'build', title: theme.title, names: [x, y, z], values, step, max: (level === 3 ? 10 : 10) * step, story };
+  return { kind: 'build', title: theme.title, names: [x, y, z], values, step, max: 10 * step, story };
 }
 
 /** Round 3: a line graph of a plant growing over five days. */
 function lineRound(random, level) {
-  const step = level === 3 ? 2 : 1;
+  const step = level >= 3 ? 2 : 1;
   const values = [random.int(1, 2) * step];
   for (let day = 1; day < DAYS.length; day++) values.push(values[day - 1] + random.int(day === 2 ? 0 : 1, 3) * step);
   const max = Math.ceil(values[4] / (step * 2)) * step * 2;
@@ -136,7 +156,7 @@ function spotRound(random, level) {
   do {
     across = random.int(1, wide);
     up = random.int(1, tall);
-  } while (across === up || (level === 3 && (across < 2 || up < 2)));
+  } while (across === up || (level >= 3 && (across < 2 || up < 2)));
   if (level < 3) return { kind: 'spot', wide, tall, across, up, text: `The frog is at across ${across}, up ${up}. Tap its spot.` };
   // Level 3: a hop from a starting spot.
   const startAcross = random.int(1, across - 1);
@@ -147,7 +167,7 @@ function spotRound(random, level) {
   };
 }
 
-/** Make today's 4 rounds from a seed and a level (1 to 3). */
+/** Make today's 4 rounds from a seed and a level (1 to 4). */
 export function generate(seed, level = 1) {
   const random = createRandom(seed);
   const at = clampLevel(level);
@@ -189,6 +209,10 @@ export function hint(round, answer) {
   }
   if (round.kind === 'line') {
     return /grow/.test(round.text) ? 'Find the height on each of the two days. How much taller did it get?' : 'Find the day along the bottom, go up to the dot, then read across to the number.';
+  }
+  if (round.asks === 'twoStep') {
+    const [, x, y, z] = round.text.match(/many more (\w+) and (\w+) together than (\w+)/);
+    return `Two steps: first add the ${x} and the ${y}. Then find how many more that is than the ${z}.`;
   }
   if (round.graph === 'pictures') return `Each picture stands for ${round.each}. Count by ${round.each}s.`;
   return {

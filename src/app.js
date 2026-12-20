@@ -433,7 +433,7 @@ const GAMES = {
     art: '<span class="garden-plots-art"><i></i><i></i><i></i><i></i><i></i><i></i></span>',
   },
   'graph-it': {
-    title: 'Graph It', kind: 'everyday', legend: 'Read the graph, or make it', levels: 3, data: () => [levelFor('graph-it')],
+    title: 'Graph It', kind: 'everyday', legend: 'Read the graph, or make it', levels: 4, data: () => [levelFor('graph-it')],
     how: ["A graph is a picture of numbers.", "Read the graph to answer, or make the graph that shows the story."],
     art: '<span class="graph-art"><i></i><i></i><i></i></span>',
   },
