@@ -45,6 +45,8 @@ const FILES = [
   'src/games/fraction-pizza.js',
   'src/games/frog-dice.js',
   'src/games/graph-it.js',
+  'src/games/times-garden.js',
+  'src/parts.js',
   'src/games/garden-plots.js',
   'src/games/hoop-shots.js',
   'src/games/lily-pad-paths.js',

@@ -174,7 +174,7 @@ export function render(container, puzzle, onDone, session = {}) {
   container.classList.add('grp', 'gr');
 
   const frame = roundFrame(container, {
-    count: ROUNDS.length,
+    count: puzzle.rounds.length,
     prefix: 'grp',
     draw(i) {
       const round = puzzle.rounds[i];
